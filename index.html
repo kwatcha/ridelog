@@ -450,7 +450,7 @@
             <canvas id="chart-z" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความถี่สูงสุดที่บันทึก (Peak-Hold FFT PSD 1–20 Hz: Body vs Wheel Hop)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความถี่สูงสุด Log-Scale (Peak-Hold FFT PSD 0.5–20 Hz, ISO 2631-1 Style)</div>
             <canvas id="chart-fft" width="440" height="210"></canvas>
           </div>
         </div>
@@ -524,7 +524,7 @@
           <img id="pdf-img-z" class="pdf-chart-img" alt="Z-Axis Chart" />
         </div>
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">2. กราฟสเปกตรัมความถี่สูงสุดที่บันทึก FFT Peak-Hold PSD (1–20 Hz: Body 1.2–2Hz / Wheel 10–15Hz)</div>
+          <div class="pdf-chart-title">2. กราฟสเปกตรัมความถี่สูงสุด Log-Scale FFT Peak-Hold PSD (0.5–20 Hz, ISO 2631-1 Style)</div>
           <img id="pdf-img-fft" class="pdf-chart-img" alt="FFT Spectrum Chart" />
         </div>
         <div class="pdf-chart-card">
@@ -581,8 +581,9 @@
         lastRawZ: 0,
         bp: { x1: 0, x2: 0, y1: 0, y2: 0 },
         zHistory: new Array(180).fill(0),
-        fftBins: new Array(20).fill(0), // Latest window 1 Hz to 20 Hz magnitude
-        peakFftBins: new Array(20).fill(0), // Max-held envelope during recording
+        fftFreqs: Array.from({ length: 39 }, (_, k) => 0.5 + k * 0.5), // 0.5 .. 20.0 Hz
+        fftBins: new Array(39).fill(0),     // Latest window amplitude / PSD base
+        peakFftBins: new Array(39).fill(0), // Max-held envelope during recording
         dominantHz: 1.5,
         peakDominantHz: 1.5,
         gpsPoints: [],
@@ -593,7 +594,7 @@
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v5_logs");
+        const saved = localStorage.getItem("ridelog_v6_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
@@ -611,16 +612,19 @@
         return lp * 0.72;
       }
 
-      // Discrete Fourier Transform (DFT 1..20 Hz) for Suspension Spectral Analysis
+      // Discrete Fourier Transform (DFT 0.5..20.0 Hz in 0.5 Hz steps) for ISO 2631-1 Spectral Analysis
       function computeSpectrumDFT(signal, sampleRateHz) {
         const N = signal.length;
         if (N < 32) return;
         const fs = sampleRateHz || 33.3;
-        const bins = new Array(20).fill(0);
+        const freqs = state.fftFreqs;
+        const numBins = freqs.length;
+        const bins = new Array(numBins).fill(0);
         let maxMag = -1;
         let domFreq = 1.5;
 
-        for (let f = 1; f <= 20; f++) {
+        for (let idx = 0; idx < numBins; idx++) {
+          const f = freqs[idx];
           let re = 0;
           let im = 0;
           const omega = (2 * Math.PI * f) / fs;
@@ -631,10 +635,11 @@
             re += val * Math.cos(omega * n);
             im -= val * Math.sin(omega * n);
           }
-          const mag = (2 / N) * Math.sqrt(re * re + im * im);
-          bins[f - 1] = mag;
-          if (mag > maxMag) {
-            maxMag = mag;
+          // Coherent Hann amplitude & PSD-like density scaling
+          const amp = (2 / N) * Math.sqrt(re * re + im * im) * 1.63;
+          bins[idx] = amp;
+          if (amp > maxMag) {
+            maxMag = amp;
             domFreq = f;
           }
         }
@@ -644,13 +649,13 @@
         if (state.recording) {
           let peakMaxMag = -1;
           let peakDomFreq = state.peakDominantHz || 1.5;
-          for (let i = 0; i < 20; i++) {
+          for (let i = 0; i < numBins; i++) {
             if (bins[i] > state.peakFftBins[i]) {
               state.peakFftBins[i] = bins[i];
             }
             if (state.peakFftBins[i] > peakMaxMag) {
               peakMaxMag = state.peakFftBins[i];
-              peakDomFreq = i + 1;
+              peakDomFreq = freqs[i];
             }
           }
           state.peakDominantHz = peakDomFreq;
@@ -931,7 +936,7 @@
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
-        state.peakFftBins = new Array(20).fill(0);
+        state.peakFftBins = new Array(state.fftFreqs.length).fill(0);
         state.peakDominantHz = 1.5;
         drawFFTChart();
         if (state.lastGps) {
@@ -998,7 +1003,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v5_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v6_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1028,7 +1033,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v5_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v6_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
@@ -1080,7 +1085,7 @@
         ctx.fillText("เวลา (Time Window ~5.5s) | Peak Scale: ±1.5 m/s²", padL, h - 5);
       }
 
-      // Chart 2: FFT Frequency Spectrum (1-20 Hz: Body Bounce vs Wheel Hop)
+      // Chart 2: Log-Scale Peak-Hold FFT PSD (ISO 2631-1 Style: Log X 0.5..20 Hz, Log/dB Y)
       function drawFFTChart() {
         const canvas = document.getElementById("chart-fft");
         if (!canvas) return;
@@ -1089,27 +1094,76 @@
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
-        const padL = 34, padR = 10, padT = 16, padB = 24;
+        const padL = 38, padR = 10, padT = 16, padB = 24;
         const plotW = w - padL - padR;
         const plotH = h - padT - padB;
 
-        // Highlight Body Bounce zone (1-3 Hz) and Wheel Hop zone (10-15 Hz)
-        const binW = plotW / 20;
-        ctx.fillStyle = "rgba(29, 78, 216, 0.08)";
-        ctx.fillRect(padL, padT, binW * 3, plotH);
-        ctx.fillStyle = "rgba(217, 119, 6, 0.09)";
-        ctx.fillRect(padL + binW * 9, padT, binW * 6, plotH);
+        const fMin = 0.5, fMax = 20.0;
+        const logFMin = Math.log10(fMin);
+        const logFMax = Math.log10(fMax);
 
+        function freqToX(f) {
+          const clamped = Math.max(fMin, Math.min(fMax, f));
+          return padL + ((Math.log10(clamped) - logFMin) / (logFMax - logFMin)) * plotW;
+        }
+
+        // Logarithmic scale for PSD amplitude: dB re 1e-4 (m/s^2)^2/Hz mapped from -20 dB to +40 dB
+        // PSD ~ a^2 / df (df = 0.5 Hz)
+        const dbMin = -20;
+        const dbMax = 40;
+        function ampToY(amp) {
+          const psd = (amp * amp) / 0.5;
+          const db = 10 * Math.log10(Math.max(1e-6, psd / 1e-4));
+          const norm = Math.max(0, Math.min(1, (db - dbMin) / (dbMax - dbMin)));
+          return padT + plotH - norm * plotH;
+        }
+
+        // ISO 2631-1 Body Bounce band (1-2.5 Hz) & Wheel Hop band (10-16 Hz) on log-X axis
+        const xBody1 = freqToX(1.0);
+        const xBody2 = freqToX(2.5);
+        ctx.fillStyle = "rgba(29, 78, 216, 0.09)";
+        ctx.fillRect(xBody1, padT, Math.max(2, xBody2 - xBody1), plotH);
+
+        const xWheel1 = freqToX(10.0);
+        const xWheel2 = freqToX(16.0);
+        ctx.fillStyle = "rgba(217, 119, 6, 0.10)";
+        ctx.fillRect(xWheel1, padT, Math.max(2, xWheel2 - xWheel1), plotH);
+
+        // Horizontal dB grid lines
         ctx.strokeStyle = "#e5e7eb";
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padL, padT + plotH);
-        ctx.lineTo(w - padR, padT + plotH);
-        ctx.stroke();
+        ctx.fillStyle = "#111827";
+        ctx.font = "9px sans-serif";
+        [40, 20, 0, -20].forEach(function (dbVal) {
+          const norm = (dbVal - dbMin) / (dbMax - dbMin);
+          const y = padT + plotH - norm * plotH;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.fillText(dbVal + "dB", 2, y + 3);
+        });
+
+        // Vertical Log Frequency grid & labels (0.5, 1, 2, 5, 10, 20 Hz)
+        const ticks = [0.5, 1, 2, 4, 6, 8, 10, 15, 20];
+        ticks.forEach(function (tFreq) {
+          const tx = freqToX(tFreq);
+          ctx.strokeStyle = "#f1f5f9";
+          ctx.beginPath();
+          ctx.moveTo(tx, padT);
+          ctx.lineTo(tx, padT + plotH);
+          ctx.stroke();
+
+          if ([0.5, 1, 2, 5, 10, 20].indexOf(tFreq) !== -1) {
+            ctx.fillStyle = "#111827";
+            ctx.font = "9px sans-serif";
+            ctx.fillText(tFreq + "Hz", tx - 9, h - 7);
+          }
+        });
 
         let displayBins = state.peakFftBins;
         let displayHz = state.peakDominantHz;
-        let modeTag = state.recording ? "กำลังเก็บค่าสูงสุด (Peak-Hold)" : "ค่าสูงสุดรอบล่าสุด (Peak-Hold)";
+        let modeTag = state.recording ? "Peak-Hold (กำลังบันทึก)" : "Peak-Hold (รอบล่าสุด)";
 
         const hasPeak = displayBins.some(function (v) { return v > 0; });
         if (!hasPeak && !state.recording && state.logs.length > 0) {
@@ -1120,38 +1174,37 @@
           }
         }
 
-        const maxVal = Math.max(0.25, Math.max.apply(null, displayBins));
+        const freqs = state.fftFreqs;
+        const baseY = padT + plotH;
 
-        for (let i = 0; i < 20; i++) {
-          const freq = i + 1;
+        for (let i = 0; i < freqs.length; i++) {
+          const f = freqs[i];
           const val = displayBins[i] || 0;
-          const barH = (val / maxVal) * (plotH - 8);
-          const x = padL + i * binW + 2;
-          const y = padT + plotH - barH;
+          if (val <= 0.0005) continue;
 
-          if (freq <= 3) ctx.fillStyle = "#1d4ed8";       // Body bounce
-          else if (freq >= 10 && freq <= 15) ctx.fillStyle = "#d97706"; // Unsprung/Tire
+          const xCenter = freqToX(f);
+          const xPrev = i > 0 ? freqToX((freqs[i - 1] + f) / 2) : padL;
+          const xNext = i < freqs.length - 1 ? freqToX((f + freqs[i + 1]) / 2) : (w - padR);
+          const barW = Math.max(2.5, (xNext - xPrev) * 0.78);
+          const xLeft = xCenter - barW / 2;
+          const yTop = ampToY(val);
+          const barH = Math.max(1.5, baseY - yTop);
+
+          if (f <= 2.5) ctx.fillStyle = "#1d4ed8";       // Body bounce (ISO Wk peak ~1-2.5 Hz)
+          else if (f >= 10 && f <= 16) ctx.fillStyle = "#d97706"; // Unsprung / Wheel hop
           else ctx.fillStyle = "#0f766e";
 
-          ctx.fillRect(x, y, Math.max(4, binW - 4), barH);
+          ctx.fillRect(xLeft, yTop, barW, barH);
 
-          // Peak cap marker line on top of each bar for clear behavior inspection
-          if (val > 0.005) {
-            ctx.fillStyle = "#000000";
-            ctx.fillRect(x, y, Math.max(4, binW - 4), 2);
-          }
-
-          if (freq === 1 || freq % 2 === 0) {
-            ctx.fillStyle = "#111827";
-            ctx.font = "9.5px sans-serif";
-            ctx.fillText(freq + "Hz", x - 1, h - 7);
-          }
+          // Peak-hold cap line
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(xLeft, yTop, barW, 1.8);
         }
 
         ctx.fillStyle = "#000000";
         ctx.font = "bold 9.5px sans-serif";
         ctx.fillText(
-          modeTag + " | Body(1-3Hz) ส้ม:Wheel(10-15Hz) | Max: " + displayHz + " Hz",
+          modeTag + " | Log-X (0.5–20Hz) & Log PSD (dB) | Peak: " + Number(displayHz).toFixed(1) + " Hz",
           padL,
           11
         );
