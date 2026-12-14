@@ -450,7 +450,7 @@
             <canvas id="chart-z" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความถี่ (FFT PSD 1–20 Hz: Body vs Wheel Hop)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความถี่สูงสุดที่บันทึก (Peak-Hold FFT PSD 1–20 Hz: Body vs Wheel Hop)</div>
             <canvas id="chart-fft" width="440" height="210"></canvas>
           </div>
         </div>
@@ -524,7 +524,7 @@
           <img id="pdf-img-z" class="pdf-chart-img" alt="Z-Axis Chart" />
         </div>
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">2. กราฟสเปกตรัมความถี่ FFT PSD (1–20 Hz: Body 1.2–2Hz / Wheel 10–15Hz)</div>
+          <div class="pdf-chart-title">2. กราฟสเปกตรัมความถี่สูงสุดที่บันทึก FFT Peak-Hold PSD (1–20 Hz: Body 1.2–2Hz / Wheel 10–15Hz)</div>
           <img id="pdf-img-fft" class="pdf-chart-img" alt="FFT Spectrum Chart" />
         </div>
         <div class="pdf-chart-card">
@@ -581,8 +581,10 @@
         lastRawZ: 0,
         bp: { x1: 0, x2: 0, y1: 0, y2: 0 },
         zHistory: new Array(180).fill(0),
-        fftBins: new Array(20).fill(0), // 1 Hz to 20 Hz magnitude
+        fftBins: new Array(20).fill(0), // Latest window 1 Hz to 20 Hz magnitude
+        peakFftBins: new Array(20).fill(0), // Max-held envelope during recording
         dominantHz: 1.5,
+        peakDominantHz: 1.5,
         gpsPoints: [],
         lastGps: null,
         totalDistKm: 0,
@@ -591,7 +593,7 @@
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v4_logs");
+        const saved = localStorage.getItem("ridelog_v5_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
@@ -638,6 +640,21 @@
         }
         state.fftBins = bins;
         state.dominantHz = domFreq;
+
+        if (state.recording) {
+          let peakMaxMag = -1;
+          let peakDomFreq = state.peakDominantHz || 1.5;
+          for (let i = 0; i < 20; i++) {
+            if (bins[i] > state.peakFftBins[i]) {
+              state.peakFftBins[i] = bins[i];
+            }
+            if (state.peakFftBins[i] > peakMaxMag) {
+              peakMaxMag = state.peakFftBins[i];
+              peakDomFreq = i + 1;
+            }
+          }
+          state.peakDominantHz = peakDomFreq;
+        }
       }
 
       function computeComfortScore(av, vdv) {
@@ -914,6 +931,9 @@
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
+        state.peakFftBins = new Array(20).fill(0);
+        state.peakDominantHz = 1.5;
+        drawFFTChart();
         if (state.lastGps) {
           state.gpsPoints.push({ lat: state.lastGps.lat, lon: state.lastGps.lon, az: 0, speed: state.lastGps.speed || 0 });
         }
@@ -966,7 +986,9 @@
           av: parseFloat(av.toFixed(3)),
           awz: awz.toFixed(3),
           vdv: vdv.toFixed(2),
-          domHz: state.dominantHz + " Hz",
+          domHz: state.peakDominantHz + " Hz (Live " + state.dominantHz + " Hz)",
+          peakFftSnapshot: state.peakFftBins.slice(),
+          peakDomHz: state.peakDominantHz,
           peakInfo: peakZ.toFixed(2) + " m/s²" + (maxGps ? " @ " + maxGps : ""),
           // Save snapshot of GPS points & FFT bins for this run
           gpsSnapshot: state.gpsPoints.slice(),
@@ -976,7 +998,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v4_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v5_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1006,7 +1028,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v4_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v5_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
@@ -1085,11 +1107,24 @@
         ctx.lineTo(w - padR, padT + plotH);
         ctx.stroke();
 
-        const maxVal = Math.max(0.25, Math.max.apply(null, state.fftBins));
+        let displayBins = state.peakFftBins;
+        let displayHz = state.peakDominantHz;
+        let modeTag = state.recording ? "กำลังเก็บค่าสูงสุด (Peak-Hold)" : "ค่าสูงสุดรอบล่าสุด (Peak-Hold)";
+
+        const hasPeak = displayBins.some(function (v) { return v > 0; });
+        if (!hasPeak && !state.recording && state.logs.length > 0) {
+          const lastLog = state.logs[state.logs.length - 1];
+          if (lastLog.peakFftSnapshot && lastLog.peakFftSnapshot.some(function (v) { return v > 0; })) {
+            displayBins = lastLog.peakFftSnapshot;
+            displayHz = lastLog.peakDomHz || displayHz;
+          }
+        }
+
+        const maxVal = Math.max(0.25, Math.max.apply(null, displayBins));
 
         for (let i = 0; i < 20; i++) {
           const freq = i + 1;
-          const val = state.fftBins[i] || 0;
+          const val = displayBins[i] || 0;
           const barH = (val / maxVal) * (plotH - 8);
           const x = padL + i * binW + 2;
           const y = padT + plotH - barH;
@@ -1100,6 +1135,12 @@
 
           ctx.fillRect(x, y, Math.max(4, binW - 4), barH);
 
+          // Peak cap marker line on top of each bar for clear behavior inspection
+          if (val > 0.005) {
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(x, y, Math.max(4, binW - 4), 2);
+          }
+
           if (freq === 1 || freq % 2 === 0) {
             ctx.fillStyle = "#111827";
             ctx.font = "9.5px sans-serif";
@@ -1108,8 +1149,12 @@
         }
 
         ctx.fillStyle = "#000000";
-        ctx.font = "bold 10px sans-serif";
-        ctx.fillText("น้ำเงิน: Body (1-3Hz) | ส้ม: Tire/Wheel (10-15Hz) | Peak: " + state.dominantHz + " Hz", padL, 11);
+        ctx.font = "bold 9.5px sans-serif";
+        ctx.fillText(
+          modeTag + " | Body(1-3Hz) ส้ม:Wheel(10-15Hz) | Max: " + displayHz + " Hz",
+          padL,
+          11
+        );
       }
 
       // Chart 3: Multi-Run Comparison Bar + Line Chart (Comfort Score & a_v)
