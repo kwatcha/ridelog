@@ -110,7 +110,7 @@
       stroke-linejoin: round;
     }
 
-    .container { max-width: 900px; margin: 0 auto; padding: 12px; }
+    .container { max-width: 920px; margin: 0 auto; padding: 12px; }
     .header {
       background: linear-gradient(135deg, #0f172a, #1e293b);
       color: #fff;
@@ -199,7 +199,7 @@
 
     canvas {
       width: 100%;
-      height: 190px;
+      height: 210px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -209,23 +209,35 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+      margin-top: 10px;
     }
     @media (max-width: 700px) {
       .canvas-row { grid-template-columns: 1fr; }
     }
 
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      color: #111827;
+      margin-top: 4px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+    .dot-swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
     /* High-Contrast Black Text Table (#000000) for Screen & PDF */
     table.data-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 12px;
       color: #000000 !important;
       background: #ffffff;
       margin-top: 10px;
     }
     table.data-table th, table.data-table td {
       border: 1px solid #9ca3af;
-      padding: 7px 8px;
+      padding: 7px 6px;
       text-align: center;
       color: #000000 !important;
     }
@@ -240,11 +252,80 @@
     }
     .table-wrap { overflow-x: auto; }
 
+    /* Off-screen / Print-ready A4 Report Sheet Styling */
+    .pdf-report-sheet {
+      background: #ffffff;
+      color: #000000;
+      padding: 20px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      margin-top: 14px;
+    }
+    .pdf-header-box {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pdf-header-box h3 {
+      margin: 0;
+      font-size: 18px;
+      color: #000000;
+    }
+    .pdf-meta {
+      font-size: 11.5px;
+      color: #111827;
+    }
+    .pdf-charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .pdf-chart-card {
+      border: 1px solid #9ca3af;
+      border-radius: 6px;
+      padding: 8px;
+      background: #ffffff;
+    }
+    .pdf-chart-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #000000;
+      margin-bottom: 5px;
+    }
+    .pdf-chart-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid #e5e7eb;
+    }
+    .pdf-iso-ref {
+      margin-top: 12px;
+      font-size: 11px;
+      color: #000000;
+      border-top: 1px solid #9ca3af;
+      padding-top: 8px;
+      line-height: 1.45;
+    }
+
     /* Print / PDF Styling */
     @media print {
-      .top-status-bar, .no-print { display: none !important; }
-      body { background: #fff; padding: 0; }
-      .card { box-shadow: none; border: 1px solid #000; break-inside: avoid; }
+      .top-status-bar, .no-print, #live-workspace { display: none !important; }
+      body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; color: #000000 !important; }
+      .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .pdf-report-sheet {
+        display: block !important;
+        border: none !important;
+        padding: 8mm !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+      }
+      .pdf-chart-card, table.data-table tr { break-inside: avoid; }
     }
   </style>
 </head>
@@ -277,160 +358,217 @@
     </div>
   </div>
 
-  <div class="container" id="report-root">
-    <div class="header">
-      <h1>RideLog Z-Telemetry (ISO 2631-1 Analyzer)</h1>
-      <p>Chery V23 4WD Suspension Telemetry • IIR Wk Bandpass Filter (0.8–15 Hz) • GPS Route &amp; PDF Report</p>
-    </div>
+  <div class="container">
+    <!-- Interactive Workspace -->
+    <div id="live-workspace">
+      <div class="header">
+        <h1>RideLog Z-Telemetry (ISO 2631-1 Analyzer)</h1>
+        <p>Chery V23 4WD Suspension Telemetry • IIR Wk Bandpass Filter (0.8–15 Hz) • FFT Spectral &amp; GPS Route Report</p>
+      </div>
 
-    <!-- Step 1: Hardware & Sensor Connection (Clean Buttons Only) -->
-    <div class="card no-print">
-      <h2>1. เชื่อมต่อเซ็นเซอร์ &amp; GPS (Hardware Connection)</h2>
-      <div class="btn-grid">
-        <button id="btn-sensor" type="button">📡 1. เชื่อมต่อเซ็นเซอร์</button>
-        <button id="btn-gps" type="button" class="btn-blue">📍 2. เชื่อมต่อ GPS</button>
-        <button id="btn-cal" type="button" class="btn-amber">⚖️ 3. Calibrate 0g</button>
-        <button id="btn-demo" type="button" class="btn-dark">🧪 เปิดโหมดจำลอง (Demo)</button>
+      <!-- Step 1: Hardware & Sensor Connection -->
+      <div class="card no-print">
+        <h2>1. เชื่อมต่อเซ็นเซอร์ &amp; GPS (Hardware Connection)</h2>
+        <div class="btn-grid">
+          <button id="btn-sensor" type="button">📡 1. เชื่อมต่อเซ็นเซอร์</button>
+          <button id="btn-gps" type="button" class="btn-blue">📍 2. เชื่อมต่อ GPS</button>
+          <button id="btn-cal" type="button" class="btn-amber">⚖️ 3. Calibrate 0g</button>
+          <button id="btn-demo" type="button" class="btn-dark">🧪 เปิดโหมดจำลอง (Demo)</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Vehicle & Suspension Setup -->
+      <div class="card">
+        <h2>2. ค่าปรับตั้งรถและช่วงล่าง (Vehicle &amp; Setup Parameters)</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label>ชื่อรอบทดสอบ / เส้นทาง</label>
+            <input type="text" id="cfg-route" value="หาดใหญ่ - ถ.30เมตร - เซ็นทรัล" />
+          </div>
+          <div class="field">
+            <label>โช้คหน้า Tein (คลิก 0-16)</label>
+            <input type="number" id="cfg-front-click" value="6" min="0" max="16" />
+          </div>
+          <div class="field">
+            <label>โช้คหลัง Tein (คลิก 0-16)</label>
+            <input type="number" id="cfg-rear-click" value="5" min="0" max="16" />
+          </div>
+          <div class="field">
+            <label>ลมยางหน้า / หลัง (kPa)</label>
+            <input type="text" id="cfg-tire" value="215 / 215 kPa" />
+          </div>
+          <div class="field">
+            <label>สเปกสปริง / หมายเหตุ</label>
+            <input type="text" id="cfg-spring" value="สปริงเดิม OEM (265/60 R18)" />
+          </div>
+          <div class="field">
+            <label>รูปแบบถนน (โหมดจำลอง)</label>
+            <select id="cfg-demo-road">
+              <option value="city">ถนนลาดยางในเมืองหาดใหญ่ (~84 คะแนน)</option>
+              <option value="joint">รอยต่อคอนกรีต 1-2 ซม. เสียงตึก (~74 คะแนน)</option>
+              <option value="bump">ผ่านเนินลดความเร็ว 3-4 จุด (~82 คะแนน)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Recording & Live Telemetry -->
+      <div class="card">
+        <h2>3. บันทึกข้อมูลการวิ่งแบบเรียลไทม์ (Live ISO 2631-1 Telemetry)</h2>
+        <div class="btn-grid no-print">
+          <button id="btn-start" type="button">▶️ เริ่มบันทึก (Start)</button>
+          <button id="btn-stop" type="button" class="btn-red" disabled>⏹️ หยุดและบันทึกผล (Stop &amp; Save)</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="metric-label">Ride Comfort Score</div>
+            <div class="metric-val" id="val-score">--</div>
+            <div class="metric-sub" id="val-rating">พร้อมบันทึก</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">a_v (Total RMS)</div>
+            <div class="metric-val" id="val-av">0.000</div>
+            <div class="metric-sub">m/s² (ISO 2631-1)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">a_wz (Vertical Z)</div>
+            <div class="metric-val" id="val-awz">0.000</div>
+            <div class="metric-sub">m/s² (0.8–15 Hz)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">VDV / Peak Z</div>
+            <div class="metric-val" id="val-vdv">0.00</div>
+            <div class="metric-sub" id="val-peak">Peak: 0.00 m/s²</div>
+          </div>
+        </div>
+
+        <!-- 4 Full-Detail Engineering Charts (Restored from v1 + GPS Map) -->
+        <div class="canvas-row">
+          <div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📈 1. กราฟความเร่งแนวแกน Z (Filtered Acceleration m/s²)</div>
+            <canvas id="chart-z" width="440" height="210"></canvas>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความถี่ (FFT PSD 1–20 Hz: Body vs Wheel Hop)</div>
+            <canvas id="chart-fft" width="440" height="210"></canvas>
+          </div>
+        </div>
+
+        <div class="canvas-row">
+          <div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📉 3. กราฟเปรียบเทียบผลแต่ละรอบ (Multi-Run Score &amp; a_v)</div>
+            <canvas id="chart-compare" width="440" height="210"></canvas>
+          </div>
+          <div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">🗺️ 4. แผนที่เส้นทาง GPS (Ride Comfort Map)</div>
+            <canvas id="chart-map" width="440" height="210"></canvas>
+            <div class="legend-bar">
+              <span class="legend-item"><span class="dot-swatch" style="background:#059669;"></span>นุ่ม (&lt;0.35 m/s²)</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#d97706;"></span>ปานกลาง (0.35–0.65)</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#dc2626;"></span>กระแทก (&gt;0.65)</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#1d4ed8;"></span>Start</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#000000;"></span>End</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Comparison Table & PDF Export -->
+      <div class="card">
+        <h2>4. ตารางสรุปค่าที่วัดได้เปรียบเทียบและส่งออก PDF (ISO 2631-1 Results)</h2>
+        <div class="btn-grid no-print">
+          <button id="btn-export-pdf" type="button" class="btn-blue">📄 สร้างและส่งออกรายงาน PDF ฉบับเต็ม (Full Report)</button>
+          <button id="btn-clear-logs" type="button" class="btn-dark">🗑️ ล้างประวัติทั้งหมด</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="results-table">
+            <thead>
+              <tr>
+                <th>รอบที่</th>
+                <th>เส้นทาง / สเปกช่วงล่าง</th>
+                <th>ระยะทาง / ความเร็วเฉลี่ย</th>
+                <th>Score</th>
+                <th>a_v (m/s²)</th>
+                <th>a_wz (m/s²)</th>
+                <th>VDV</th>
+                <th>Dominant Hz / Max Jolt &amp; GPS</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody">
+              <tr>
+                <td colspan="8">ยังไม่มีข้อมูลที่บันทึก — กด "เริ่มบันทึก" หรือ "เปิดโหมดจำลอง" แล้วกด "หยุดและบันทึกผล"</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
-    <!-- Step 2: Vehicle & Suspension Setup -->
-    <div class="card">
-      <h2>2. ค่าปรับตั้งรถและช่วงล่าง (Vehicle &amp; Setup Parameters)</h2>
-      <div class="form-grid">
-        <div class="field">
-          <label>ชื่อรอบทดสอบ / เส้นทาง</label>
-          <input type="text" id="cfg-route" value="หาดใหญ่ - ถ.30เมตร - เซ็นทรัล" />
-        </div>
-        <div class="field">
-          <label>โช้คหน้า Tein (คลิก 0-16)</label>
-          <input type="number" id="cfg-front-click" value="6" min="0" max="16" />
-        </div>
-        <div class="field">
-          <label>โช้คหลัง Tein (คลิก 0-16)</label>
-          <input type="number" id="cfg-rear-click" value="5" min="0" max="16" />
-        </div>
-        <div class="field">
-          <label>ลมยางหน้า / หลัง (kPa)</label>
-          <input type="text" id="cfg-tire" value="215 / 215 kPa" />
-        </div>
-        <div class="field">
-          <label>สเปกสปริง / หมายเหตุ</label>
-          <input type="text" id="cfg-spring" value="สปริงเดิม OEM (265/60 R18)" />
-        </div>
-        <div class="field">
-          <label>รูปแบบถนน (โหมดจำลอง)</label>
-          <select id="cfg-demo-road">
-            <option value="city">ถนนลาดยางในเมืองหาดใหญ่ (~84 คะแนน)</option>
-            <option value="joint">รอยต่อคอนกรีต 1-2 ซม. เสียงตึก (~74 คะแนน)</option>
-            <option value="bump">ผ่านเนินลดความเร็ว 3-4 จุด (~82 คะแนน)</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Step 3: Recording & Live Telemetry -->
-    <div class="card">
-      <h2>3. บันทึกข้อมูลการวิ่งแบบเรียลไทม์ (Live ISO 2631-1 Telemetry)</h2>
-      <div class="btn-grid no-print">
-        <button id="btn-start" type="button">▶️ เริ่มบันทึก (Start)</button>
-        <button id="btn-stop" type="button" class="btn-red" disabled>⏹️ หยุดและบันทึกผล (Stop &amp; Save)</button>
-      </div>
-
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">Ride Comfort Score</div>
-          <div class="metric-val" id="val-score">--</div>
-          <div class="metric-sub" id="val-rating">พร้อมบันทึก</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">a_v (Total RMS)</div>
-          <div class="metric-val" id="val-av">0.000</div>
-          <div class="metric-sub">m/s² (ISO 2631-1)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">a_wz (Vertical Z)</div>
-          <div class="metric-val" id="val-awz">0.000</div>
-          <div class="metric-sub">m/s² (0.8–15 Hz)</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">VDV / Peak Z</div>
-          <div class="metric-val" id="val-vdv">0.00</div>
-          <div class="metric-sub" id="val-peak">Peak: 0.00 m/s²</div>
-        </div>
-      </div>
-
-      <div class="canvas-row">
+    <!-- Dedicated Full-Detail A4 PDF Report Container (Includes All 4 High-Res Graphs + GPS Map + Table 2) -->
+    <div id="pdf-report-sheet" class="pdf-report-sheet">
+      <div class="pdf-header-box">
         <div>
-          <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📈 กราฟความเร่งแนวแกน Z (Filtered m/s²)</div>
-          <canvas id="chart-z" width="420" height="190"></canvas>
+          <h3>รายงานผลการทดสอบความนุ่มนวลช่วงล่าง (ISO 2631-1 Ride Comfort Report)</h3>
+          <div class="pdf-meta" id="pdf-vehicle-meta">รถยนต์ทดสอบ: Chery V23 4WD | ระบบวิเคราะห์: RideLog Z-Telemetry (0.8–15 Hz Wk Bandpass)</div>
         </div>
-        <div>
-          <div style="font-size:12px; font-weight:700; margin-bottom:4px;">🗺️ แผนที่เส้นทาง GPS (เขียว=นุ่ม / เหลือง=กลาง / แดง=กระแทก)</div>
-          <canvas id="chart-map" width="420" height="190"></canvas>
-        </div>
+        <div class="pdf-meta" id="pdf-date-meta">วันที่ออกรายงาน: --</div>
       </div>
-    </div>
 
-    <!-- Step 4: Comparison Table (Table 2 - Pure Black Text) & PDF Export -->
-    <div class="card">
-      <h2>4. ตารางสรุปค่าที่วัดได้เปรียบเทียบและส่งออก PDF (ISO 2631-1 Results)</h2>
-      <div class="btn-grid no-print">
-        <button id="btn-export-pdf" type="button" class="btn-blue">📄 ส่งออกรายงาน PDF (Export PDF)</button>
-        <button id="btn-clear-logs" type="button" class="btn-dark">🗑️ ล้างประวัติทั้งหมด</button>
+      <div style="font-size:13px; font-weight:800; color:#000000; margin-bottom:4px;">
+        ส่วนที่ 1: กราฟวิเคราะห์การสั่นสะเทือน สเปกตรัมความถี่ และแผนที่เส้นทาง GPS
       </div>
-      <div class="table-wrap">
-        <table class="data-table" id="results-table">
-          <thead>
-            <tr>
-              <th>รอบที่</th>
-              <th>เส้นทาง / สเปกช่วงล่าง</th>
-              <th>ระยะทาง / ความเร็วเฉลี่ย</th>
-              <th>Score</th>
-              <th>a_v (m/s²)</th>
-              <th>a_wz (m/s²)</th>
-              <th>VDV</th>
-              <th>Max Jolt &amp; พิกัด GPS</th>
-            </tr>
-          </thead>
-          <tbody id="results-tbody">
-            <tr>
-              <td colspan="8">ยังไม่มีข้อมูลที่บันทึก — กด "เริ่มบันทึก" หรือ "เปิดโหมดจำลอง" แล้วกด "หยุดและบันทึกผล"</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="pdf-charts-grid">
+        <div class="pdf-chart-card">
+          <div class="pdf-chart-title">1. กราฟความเร่งแนวดิ่ง Z-Axis Time-Series (m/s²)</div>
+          <img id="pdf-img-z" class="pdf-chart-img" alt="Z-Axis Chart" />
+        </div>
+        <div class="pdf-chart-card">
+          <div class="pdf-chart-title">2. กราฟสเปกตรัมความถี่ FFT PSD (1–20 Hz: Body 1.2–2Hz / Wheel 10–15Hz)</div>
+          <img id="pdf-img-fft" class="pdf-chart-img" alt="FFT Spectrum Chart" />
+        </div>
+        <div class="pdf-chart-card">
+          <div class="pdf-chart-title">3. กราฟเปรียบเทียบคะแนน Ride Comfort Score และค่า a_v รายรอบ</div>
+          <img id="pdf-img-compare" class="pdf-chart-img" alt="Run Comparison Chart" />
+        </div>
+        <div class="pdf-chart-card">
+          <div class="pdf-chart-title">4. แผนที่เส้นทาง GPS แสดงจุดกระแทก (เขียว=นุ่ม / เหลือง=กลาง / แดง=กระแทก)</div>
+          <img id="pdf-img-map" class="pdf-chart-img" alt="GPS Route Map" />
+        </div>
+      </div>
+
+      <div style="font-size:13px; font-weight:800; color:#000000; margin-top:10px; margin-bottom:4px;">
+        ส่วนที่ 2: ตารางเปรียบเทียบค่าพารามิเตอร์ที่วัดได้แต่ละรอบ (ISO 2631-1 Summary Table)
+      </div>
+      <div id="pdf-table-container"></div>
+
+      <div class="pdf-iso-ref">
+        <strong>เกณฑ์อ้างอิงมาตรฐาน ISO 2631-1 (Whole-Body Vibration Comfort Scale):</strong><br/>
+        • <strong>a_v &lt; 0.315 m/s² (Score ≥ 80):</strong> Not uncomfortable (นุ่มสบาย ไม่รู้สึกรำคาญ)<br/>
+        • <strong>0.315 – 0.63 m/s² (Score 65–79):</strong> A little uncomfortable (เริ่มรู้สึกสะเทือนเล็กน้อยตามรอยต่อถนน)<br/>
+        • <strong>0.50 – 1.00 m/s² (Score 50–64):</strong> Fairly uncomfortable (ค่อนข้างสะเทือน แรงดีดตัวสูง)<br/>
+        • <strong>หมายเหตุการวิเคราะห์ความถี่:</strong> ช่วง 1.0–2.2 Hz แสดงการยุบ-ยืดของตัวถัง (Body Bounce / Damping Control) ส่วนช่วง 10–15 Hz แสดงแรงกระแทกใต้สปริงและยาง (Unsprung Wheel Hop / Tire Harshness)
       </div>
     </div>
   </div>
 
   <script>
-    // Self-contained, error-guarded Telemetry Application
     (function () {
       "use strict";
 
-      // Update Top Status Bar Icon Indicators
       function setStatus(type, state, msg, shortLabel) {
         const topBadge = document.getElementById("top-badge-" + type);
         const topLabel = document.getElementById("top-label-" + type);
         if (topBadge && topLabel) {
           topBadge.classList.remove("connecting", "connected", "error");
-          if (state === "ok") {
-            topBadge.classList.add("connected");
-          } else if (state === "err") {
-            topBadge.classList.add("error");
-          } else if (state === "wait") {
-            topBadge.classList.add("connecting");
-          }
-          if (shortLabel) {
-            topLabel.textContent = shortLabel;
-          }
-          if (msg) {
-            topBadge.title = msg;
-          }
+          if (state === "ok") topBadge.classList.add("connected");
+          else if (state === "err") topBadge.classList.add("error");
+          else if (state === "wait") topBadge.classList.add("connecting");
+          if (shortLabel) topLabel.textContent = shortLabel;
+          if (msg) topBadge.title = msg;
         }
       }
 
-      // Application State
       const state = {
         sensorActive: false,
         demoActive: false,
@@ -442,7 +580,9 @@
         calOffsetZ: 0,
         lastRawZ: 0,
         bp: { x1: 0, x2: 0, y1: 0, y2: 0 },
-        zHistory: new Array(160).fill(0),
+        zHistory: new Array(180).fill(0),
+        fftBins: new Array(20).fill(0), // 1 Hz to 20 Hz magnitude
+        dominantHz: 1.5,
         gpsPoints: [],
         lastGps: null,
         totalDistKm: 0,
@@ -450,17 +590,12 @@
         logs: []
       };
 
-      // Load saved logs from localStorage safely
       try {
-        const saved = localStorage.getItem("ridelog_v3_logs");
-        if (saved) {
-          state.logs = JSON.parse(saved);
-        }
-      } catch (e) {
-        console.warn("LocalStorage unavailable:", e);
-      }
+        const saved = localStorage.getItem("ridelog_v4_logs");
+        if (saved) state.logs = JSON.parse(saved);
+      } catch (e) {}
 
-      // 2nd-Order Bandpass Filter (attenuates <0.8Hz gravity drift & >15Hz phone chassis noise)
+      // 2nd-Order Wk Bandpass Filter (0.8 - 15 Hz)
       function filterWkBandpass(rawZ) {
         const alphaHP = 0.92;
         const hp = alphaHP * (state.bp.y1 + rawZ - state.bp.x1);
@@ -474,21 +609,44 @@
         return lp * 0.72;
       }
 
-      // RidePulse-aligned ISO 2631-1 Comfort Score Mapping
+      // Discrete Fourier Transform (DFT 1..20 Hz) for Suspension Spectral Analysis
+      function computeSpectrumDFT(signal, sampleRateHz) {
+        const N = signal.length;
+        if (N < 32) return;
+        const fs = sampleRateHz || 33.3;
+        const bins = new Array(20).fill(0);
+        let maxMag = -1;
+        let domFreq = 1.5;
+
+        for (let f = 1; f <= 20; f++) {
+          let re = 0;
+          let im = 0;
+          const omega = (2 * Math.PI * f) / fs;
+          for (let n = 0; n < N; n++) {
+            // Hann window to prevent spectral leakage
+            const w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
+            const val = signal[n] * w;
+            re += val * Math.cos(omega * n);
+            im -= val * Math.sin(omega * n);
+          }
+          const mag = (2 / N) * Math.sqrt(re * re + im * im);
+          bins[f - 1] = mag;
+          if (mag > maxMag) {
+            maxMag = mag;
+            domFreq = f;
+          }
+        }
+        state.fftBins = bins;
+        state.dominantHz = domFreq;
+      }
+
       function computeComfortScore(av, vdv) {
         let score = 95;
-        if (av <= 0.25) {
-          score = 96 - (av / 0.25) * 10;
-        } else if (av <= 0.35) {
-          score = 86 - ((av - 0.25) / 0.10) * 8;
-        } else if (av <= 0.55) {
-          score = 78 - ((av - 0.35) / 0.20) * 14;
-        } else {
-          score = Math.max(25, 64 - (av - 0.55) * 45);
-        }
-        if (vdv > 3.2) {
-          score -= Math.min(6, (vdv - 3.2) * 2.0);
-        }
+        if (av <= 0.25) score = 96 - (av / 0.25) * 10;
+        else if (av <= 0.35) score = 86 - ((av - 0.25) / 0.10) * 8;
+        else if (av <= 0.55) score = 78 - ((av - 0.35) / 0.20) * 14;
+        else score = Math.max(25, 64 - (av - 0.55) * 45);
+        if (vdv > 3.2) score -= Math.min(6, (vdv - 3.2) * 2.0);
         return Math.round(Math.max(10, Math.min(99, score)));
       }
 
@@ -499,23 +657,30 @@
         return "Uncomfortable (กระแทกแรง)";
       }
 
-      // Process each acceleration sample
+      let frameCounter = 0;
       function handleAccelSample(rawZ, dt) {
         state.lastRawZ = rawZ;
         const correctedZ = rawZ - state.calOffsetZ;
         const az = filterWkBandpass(correctedZ);
 
         state.zHistory.push(az);
-        if (state.zHistory.length > 160) state.zHistory.shift();
+        if (state.zHistory.length > 180) state.zHistory.shift();
 
         if (state.recording) {
           state.samples.push({
             az: az,
-            dt: dt || 0.02,
+            dt: dt || 0.03,
             lat: state.lastGps ? state.lastGps.lat : null,
             lon: state.lastGps ? state.lastGps.lon : null
           });
           updateLiveMetrics();
+        }
+
+        frameCounter++;
+        if (frameCounter % 6 === 0) {
+          const fs = dt > 0 ? Math.min(100, Math.max(20, 1 / dt)) : 33.3;
+          computeSpectrumDFT(state.zHistory.slice(-128), fs);
+          drawFFTChart();
         }
         drawZChart();
       }
@@ -524,10 +689,7 @@
         const n = state.samples.length;
         if (n === 0) return;
 
-        let sumSqZ = 0;
-        let sumFourthZ = 0;
-        let peakZ = 0;
-
+        let sumSqZ = 0, sumFourthZ = 0, peakZ = 0;
         for (let i = 0; i < n; i++) {
           const a = Math.abs(state.samples[i].az);
           const dt = state.samples[i].dt;
@@ -549,7 +711,7 @@
         document.getElementById("val-peak").textContent = "Peak: " + peakZ.toFixed(2) + " m/s²";
       }
 
-      // 1. Connect Real Mobile Motion Sensor
+      // 1. Connect Mobile Motion Sensor
       document.getElementById("btn-sensor").addEventListener("click", async function () {
         stopDemo();
         if (!window.isSecureContext) {
@@ -608,7 +770,7 @@
         }, 2500);
       });
 
-      // 2. Connect 2-Stage GPS Engine
+      // 2. Connect GPS Engine
       function haversineKm(lat1, lon1, lat2, lon2) {
         const R = 6371;
         const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -648,16 +810,9 @@
       function onGpsError(err) {
         let reason = err.message;
         let shortErr = "GPS: ผิดพลาด";
-        if (err.code === 1) {
-          reason = "ถูกปฏิเสธสิทธิ์ Location";
-          shortErr = "GPS: ถูกปฏิเสธสิทธิ์";
-        } else if (err.code === 2) {
-          reason = "หาสัญญาณดาวเทียมไม่พบ";
-          shortErr = "GPS: ไม่มีสัญญาณ";
-        } else if (err.code === 3) {
-          reason = "หมดเวลาค้นหา (Timeout)";
-          shortErr = "GPS: ค้นหาช้า (Timeout)";
-        }
+        if (err.code === 1) { reason = "ถูกปฏิเสธสิทธิ์ Location"; shortErr = "GPS: ถูกปฏิเสธสิทธิ์"; }
+        else if (err.code === 2) { reason = "หาสัญญาณดาวเทียมไม่พบ"; shortErr = "GPS: ไม่มีสัญญาณ"; }
+        else if (err.code === 3) { reason = "หมดเวลาค้นหา (Timeout)"; shortErr = "GPS: ค้นหาช้า (Timeout)"; }
         setStatus("gps", "err", "GPS Error: " + reason, shortErr);
       }
 
@@ -670,15 +825,11 @@
 
         navigator.geolocation.getCurrentPosition(
           onGpsPosition,
-          function (err) {
-            onGpsError(err);
-          },
+          onGpsError,
           { enableHighAccuracy: false, timeout: 8000, maximumAge: 15000 }
         );
 
-        if (state.gpsWatchId !== null) {
-          navigator.geolocation.clearWatch(state.gpsWatchId);
-        }
+        if (state.gpsWatchId !== null) navigator.geolocation.clearWatch(state.gpsWatchId);
         state.gpsWatchId = navigator.geolocation.watchPosition(
           onGpsPosition,
           onGpsError,
@@ -698,7 +849,7 @@
         );
       });
 
-      // 4. Demo Mode (Hat Yai Simulation)
+      // 4. Demo Mode (Hat Yai Simulation with Realistic Body + Wheel Hop Frequencies)
       function stopDemo() {
         if (state.demoTimer) {
           clearInterval(state.demoTimer);
@@ -724,25 +875,30 @@
 
         state.demoTimer = setInterval(function () {
           step++;
+          const t = step * 0.03; // 33.3 Hz
           const roadType = document.getElementById("cfg-demo-road").value;
-          let amp = 0.34;
-          if (roadType === "joint") amp = 0.56;
-          else if (roadType === "bump") amp = 0.42;
+          let bodyAmp = 0.28;
+          let wheelAmp = 0.14;
+          if (roadType === "joint") { bodyAmp = 0.36; wheelAmp = 0.44; }
+          else if (roadType === "bump") { bodyAmp = 0.42; wheelAmp = 0.22; }
 
-          let rawZ = amp * Math.sin(step * 0.35) + (Math.random() - 0.5) * 0.18;
-          if (roadType === "bump" && step % 60 === 0) rawZ += 1.45;
-          if (roadType === "joint" && step % 35 === 0) rawZ += 1.25;
+          // Mix 1.6 Hz Body Bounce + 12.5 Hz Tire/Unsprung Harshness
+          let rawZ = bodyAmp * Math.sin(2 * Math.PI * 1.6 * t) +
+                     wheelAmp * Math.sin(2 * Math.PI * 12.5 * t) +
+                     (Math.random() - 0.5) * 0.14;
+          if (roadType === "bump" && step % 65 === 0) rawZ += 1.45;
+          if (roadType === "joint" && step % 35 === 0) rawZ += 1.30;
 
           handleAccelSample(rawZ, 0.03);
 
-          if (step % 10 === 0) {
-            const lat = baseLat + step * 0.000018;
-            const lon = baseLon + Math.sin(step * 0.02) * 0.0004 + step * 0.000012;
-            state.lastGps = { lat: lat, lon: lon, speed: 25 };
+          if (step % 8 === 0) {
+            const lat = baseLat + step * 0.000022;
+            const lon = baseLon + Math.sin(step * 0.025) * 0.00055 + step * 0.000016;
+            state.lastGps = { lat: lat, lon: lon, speed: 28 };
             if (state.recording) {
-              state.totalDistKm += 0.0025;
+              state.totalDistKm += 0.0022;
               const curZ = state.samples.length ? Math.abs(state.samples[state.samples.length - 1].az) : 0;
-              state.gpsPoints.push({ lat: lat, lon: lon, az: curZ, speed: 25 });
+              state.gpsPoints.push({ lat: lat, lon: lon, az: curZ, speed: 28 });
               drawMapChart();
             }
           }
@@ -807,17 +963,23 @@
           setup: "โช้ค F:" + fClick + " / R:" + rClick + " | " + tire + " | " + spring,
           distSpeed: state.totalDistKm.toFixed(2) + " km / " + avgSpeed.toFixed(1) + " km/h",
           score: score,
-          av: av.toFixed(3),
+          av: parseFloat(av.toFixed(3)),
           awz: awz.toFixed(3),
           vdv: vdv.toFixed(2),
-          peakInfo: peakZ.toFixed(2) + " m/s²" + (maxGps ? " @ " + maxGps : "")
+          domHz: state.dominantHz + " Hz",
+          peakInfo: peakZ.toFixed(2) + " m/s²" + (maxGps ? " @ " + maxGps : ""),
+          // Save snapshot of GPS points & FFT bins for this run
+          gpsSnapshot: state.gpsPoints.slice(),
+          fftSnapshot: state.fftBins.slice(),
+          zSnapshot: state.zHistory.slice()
         };
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v3_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v4_logs", JSON.stringify(state.logs));
         } catch (e) {}
-        renderTable();
+
+        renderAllVisuals();
       });
 
       function renderTable() {
@@ -833,21 +995,22 @@
             "<td style='text-align:left;'><strong>" + row.route + "</strong><br><small>" + row.setup + "</small></td>" +
             "<td>" + row.distSpeed + "</td>" +
             "<td><strong>" + row.score + "</strong></td>" +
-            "<td>" + row.av + "</td>" +
+            "<td>" + Number(row.av).toFixed(3) + "</td>" +
             "<td>" + row.awz + "</td>" +
             "<td>" + row.vdv + "</td>" +
-            "<td>" + row.peakInfo + "</td>" +
+            "<td><strong>" + (row.domHz || "-") + "</strong> | " + row.peakInfo + "</td>" +
           "</tr>";
         }).join("");
       }
 
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
-        try { localStorage.removeItem("ridelog_v3_logs"); } catch (e) {}
-        renderTable();
+        state.gpsPoints = [];
+        try { localStorage.removeItem("ridelog_v4_logs"); } catch (e) {}
+        renderAllVisuals();
       });
 
-      // Draw Z-Axis Time-Series Chart
+      // Chart 1: Z-Axis Time-Series with Grid & Axis Labels
       function drawZChart() {
         const canvas = document.getElementById("chart-z");
         if (!canvas) return;
@@ -856,27 +1019,183 @@
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
+        const padL = 38, padR = 10, padT = 14, padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const midY = padT + plotH / 2;
+
+        // Grid & Y labels (+1.5, 0, -1.5 m/s2)
         ctx.strokeStyle = "#e5e7eb";
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, h / 2);
-        ctx.lineTo(w, h / 2);
-        ctx.stroke();
+        ctx.fillStyle = "#111827";
+        ctx.font = "10px sans-serif";
 
+        [1.5, 0.75, 0, -0.75, -1.5].forEach(function (val) {
+          const y = midY - (val / 1.5) * (plotH / 2);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.fillText(val.toFixed(1), 4, y + 3);
+        });
+
+        // Waveform
         ctx.strokeStyle = "#0f766e";
         ctx.lineWidth = 2;
         ctx.beginPath();
         const len = state.zHistory.length;
         for (let i = 0; i < len; i++) {
-          const x = (i / (len - 1)) * w;
-          const y = (h / 2) - (state.zHistory[i] * 55);
+          const x = padL + (i / (len - 1)) * plotW;
+          const clamped = Math.max(-1.5, Math.min(1.5, state.zHistory[i]));
+          const y = midY - (clamped / 1.5) * (plotH / 2);
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
+
+        ctx.fillStyle = "#000000";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText("เวลา (Time Window ~5.5s) | Peak Scale: ±1.5 m/s²", padL, h - 5);
       }
 
-      // Draw Color-Coded GPS Route Map
+      // Chart 2: FFT Frequency Spectrum (1-20 Hz: Body Bounce vs Wheel Hop)
+      function drawFFTChart() {
+        const canvas = document.getElementById("chart-fft");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 34, padR = 10, padT = 16, padB = 24;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        // Highlight Body Bounce zone (1-3 Hz) and Wheel Hop zone (10-15 Hz)
+        const binW = plotW / 20;
+        ctx.fillStyle = "rgba(29, 78, 216, 0.08)";
+        ctx.fillRect(padL, padT, binW * 3, plotH);
+        ctx.fillStyle = "rgba(217, 119, 6, 0.09)";
+        ctx.fillRect(padL + binW * 9, padT, binW * 6, plotH);
+
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT + plotH);
+        ctx.lineTo(w - padR, padT + plotH);
+        ctx.stroke();
+
+        const maxVal = Math.max(0.25, Math.max.apply(null, state.fftBins));
+
+        for (let i = 0; i < 20; i++) {
+          const freq = i + 1;
+          const val = state.fftBins[i] || 0;
+          const barH = (val / maxVal) * (plotH - 8);
+          const x = padL + i * binW + 2;
+          const y = padT + plotH - barH;
+
+          if (freq <= 3) ctx.fillStyle = "#1d4ed8";       // Body bounce
+          else if (freq >= 10 && freq <= 15) ctx.fillStyle = "#d97706"; // Unsprung/Tire
+          else ctx.fillStyle = "#0f766e";
+
+          ctx.fillRect(x, y, Math.max(4, binW - 4), barH);
+
+          if (freq === 1 || freq % 2 === 0) {
+            ctx.fillStyle = "#111827";
+            ctx.font = "9.5px sans-serif";
+            ctx.fillText(freq + "Hz", x - 1, h - 7);
+          }
+        }
+
+        ctx.fillStyle = "#000000";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText("น้ำเงิน: Body (1-3Hz) | ส้ม: Tire/Wheel (10-15Hz) | Peak: " + state.dominantHz + " Hz", padL, 11);
+      }
+
+      // Chart 3: Multi-Run Comparison Bar + Line Chart (Comfort Score & a_v)
+      function drawCompareChart() {
+        const canvas = document.getElementById("chart-compare");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 36, padR = 36, padT = 18, padB = 24;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        if (state.logs.length === 0) {
+          ctx.fillStyle = "#4b5563";
+          ctx.font = "12px sans-serif";
+          ctx.fillText("บันทึกอย่างน้อย 1 รอบเพื่อแสดงกราฟเปรียบเทียบ Score และ a_v", 36, h / 2);
+          return;
+        }
+
+        // Grid
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 1;
+        [100, 75, 50, 25].forEach(function (sc) {
+          const y = padT + plotH - (sc / 100) * plotH;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.fillStyle = "#111827";
+          ctx.font = "9.5px sans-serif";
+          ctx.fillText(sc, 8, y + 3);
+        });
+
+        const logs = state.logs.slice(-8); // Show up to 8 runs
+        const slotW = plotW / logs.length;
+        const barW = Math.min(36, slotW * 0.55);
+
+        const avPoints = [];
+        logs.forEach(function (item, idx) {
+          const cx = padL + slotW * idx + slotW / 2;
+          const barH = (item.score / 100) * plotH;
+          const yBar = padT + plotH - barH;
+
+          ctx.fillStyle = item.score >= 80 ? "#059669" : item.score >= 65 ? "#d97706" : "#dc2626";
+          ctx.fillRect(cx - barW / 2, yBar, barW, barH);
+
+          // Score label above bar
+          ctx.fillStyle = "#000000";
+          ctx.font = "bold 10px sans-serif";
+          ctx.fillText(item.score, cx - 8, Math.max(12, yBar - 3));
+          ctx.fillText("#" + item.id, cx - 7, h - 7);
+
+          // a_v line coordinate (0 to 1.0 m/s2 scale)
+          const avClamped = Math.min(1.0, Number(item.av) || 0);
+          const yAv = padT + plotH - (avClamped / 1.0) * plotH;
+          avPoints.push({ x: cx, y: yAv, val: avClamped });
+        });
+
+        // Overlay a_v trend line
+        if (avPoints.length > 0) {
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          avPoints.forEach(function (pt, i) {
+            if (i === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.stroke();
+
+          avPoints.forEach(function (pt) {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        ctx.fillStyle = "#000000";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText("แท่งสี: Comfort Score (0-100) | เส้นน้ำเงิน: a_v RMS (m/s²)", padL, 11);
+      }
+
+      // Chart 4: Color-Coded GPS Route Map (Uses active points or latest logged run)
       function drawMapChart() {
         const canvas = document.getElementById("chart-map");
         if (!canvas) return;
@@ -885,12 +1204,29 @@
         const h = canvas.height;
         ctx.clearRect(0, 0, w, h);
 
-        const pts = state.gpsPoints;
-        if (pts.length < 2) {
+        let pts = state.gpsPoints;
+        if ((!pts || pts.length < 2) && state.logs.length > 0) {
+          const lastLog = state.logs[state.logs.length - 1];
+          if (lastLog.gpsSnapshot && lastLog.gpsSnapshot.length >= 2) {
+            pts = lastLog.gpsSnapshot;
+          }
+        }
+
+        if (!pts || pts.length < 2) {
           ctx.fillStyle = "#4b5563";
           ctx.font = "12px sans-serif";
-          ctx.fillText("รอจุดพิกัด GPS อย่างน้อย 2 จุดเพื่อวาดเส้นทาง...", 20, h / 2);
+          ctx.fillText("รอจุดพิกัด GPS อย่างน้อย 2 จุดเพื่อวาดเส้นทาง...", 24, h / 2);
           return;
+        }
+
+        // Draw subtle map coordinate grid background
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        for (let gx = 20; gx < w; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 20; gy < h; gy += 40) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
         }
 
         let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
@@ -901,7 +1237,7 @@
           if (p.lon > maxLon) maxLon = p.lon;
         });
 
-        const pad = 22;
+        const pad = 28;
         const spanLat = Math.max(0.0005, maxLat - minLat);
         const spanLon = Math.max(0.0005, maxLon - minLon);
 
@@ -919,36 +1255,126 @@
           if (mag > maxPt.az) maxPt = pts[i];
 
           ctx.strokeStyle = mag > 0.65 ? "#dc2626" : mag > 0.35 ? "#d97706" : "#059669";
-          ctx.lineWidth = 4;
+          ctx.lineWidth = 4.5;
+          ctx.lineCap = "round";
           ctx.beginPath();
           ctx.moveTo(p1.x, p1.y);
           ctx.lineTo(p2.x, p2.y);
           ctx.stroke();
         }
 
+        // Start Marker
+        const startXY = toXY(pts[0]);
+        ctx.fillStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.arc(startXY.x, startXY.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#000000";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText("START", startXY.x + 7, startXY.y + 3);
+
+        // End Marker
+        const endXY = toXY(pts[pts.length - 1]);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(endXY.x - 4.5, endXY.y - 4.5, 9, 9);
+        ctx.fillText("END", endXY.x + 7, endXY.y + 3);
+
+        // Max Jolt Marker
         const mxy = toXY(maxPt);
         ctx.fillStyle = "#b91c1c";
         ctx.beginPath();
-        ctx.arc(mxy.x, mxy.y, 5, 0, Math.PI * 2);
+        ctx.arc(mxy.x, mxy.y, 6, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
         ctx.fillStyle = "#000000";
-        ctx.font = "bold 11px sans-serif";
-        ctx.fillText("Max Jolt (" + maxPt.az.toFixed(2) + " m/s²)", Math.min(w - 135, mxy.x + 8), Math.max(14, mxy.y - 4));
+        ctx.font = "bold 10.5px sans-serif";
+        ctx.fillText(
+          "Max Jolt: " + maxPt.az.toFixed(2) + " m/s² (" + maxPt.lat.toFixed(4) + ", " + maxPt.lon.toFixed(4) + ")",
+          10,
+          14
+        );
       }
 
-      // 5. Export PDF (Direct jsPDF if loaded, automatic fallback to Print-to-PDF)
+      // Sync Canvases & Table into the Full PDF Report Sheet
+      function syncPdfReportSheet() {
+        drawZChart();
+        drawFFTChart();
+        drawCompareChart();
+        drawMapChart();
+
+        const cZ = document.getElementById("chart-z");
+        const cFft = document.getElementById("chart-fft");
+        const cComp = document.getElementById("chart-compare");
+        const cMap = document.getElementById("chart-map");
+
+        if (cZ) document.getElementById("pdf-img-z").src = cZ.toDataURL("image/png");
+        if (cFft) document.getElementById("pdf-img-fft").src = cFft.toDataURL("image/png");
+        if (cComp) document.getElementById("pdf-img-compare").src = cComp.toDataURL("image/png");
+        if (cMap) document.getElementById("pdf-img-map").src = cMap.toDataURL("image/png");
+
+        const routeVal = document.getElementById("cfg-route").value || "-";
+        const fClick = document.getElementById("cfg-front-click").value;
+        const rClick = document.getElementById("cfg-rear-click").value;
+        const tire = document.getElementById("cfg-tire").value;
+        const spring = document.getElementById("cfg-spring").value;
+
+        document.getElementById("pdf-vehicle-meta").textContent =
+          "เส้นทาง: " + routeVal + " | โช้ค Tein F:" + fClick + " / R:" + rClick + " | ลมยาง: " + tire + " | " + spring;
+
+        const now = new Date();
+        document.getElementById("pdf-date-meta").textContent =
+          "วันที่ออกรายงาน: " + now.toLocaleDateString("th-TH") + " " + now.toLocaleTimeString("th-TH");
+
+        const origTable = document.getElementById("results-table");
+        const pdfTableWrap = document.getElementById("pdf-table-container");
+        if (origTable && pdfTableWrap) {
+          pdfTableWrap.innerHTML = origTable.outerHTML;
+        }
+      }
+
+      function renderAllVisuals() {
+        renderTable();
+        syncPdfReportSheet();
+      }
+
+      // Export Full Multi-Page / A4 PDF Report
       document.getElementById("btn-export-pdf").addEventListener("click", async function () {
+        syncPdfReportSheet();
+
         if (window.jspdf && window.html2canvas) {
           try {
-            const root = document.getElementById("report-root");
-            const canvas = await window.html2canvas(root, { scale: 2, backgroundColor: "#ffffff" });
+            const reportEl = document.getElementById("pdf-report-sheet");
+            const canvas = await window.html2canvas(reportEl, {
+              scale: 2,
+              backgroundColor: "#ffffff",
+              useCORS: true
+            });
             const imgData = canvas.toDataURL("image/png");
             const { jsPDF } = window.jspdf;
             const pdf = new jsPDF("p", "mm", "a4");
             const pageWidth = pdf.internal.pageSize.getWidth();
-            const imgHeight = (canvas.height * pageWidth) / canvas.width;
-            pdf.addImage(imgData, "PNG", 0, 5, pageWidth, imgHeight);
-            pdf.save("RideLog_Z_Telemetry_Report.pdf");
+            const pageHeight = pdf.internal.pageSize.getHeight();
+            const margin = 8;
+            const usableWidth = pageWidth - margin * 2;
+            const imgHeight = (canvas.height * usableWidth) / canvas.width;
+
+            let heightLeft = imgHeight;
+            let position = margin;
+
+            pdf.addImage(imgData, "PNG", margin, position, usableWidth, imgHeight);
+            heightLeft -= (pageHeight - margin * 2);
+
+            while (heightLeft > 0) {
+              pdf.addPage();
+              position = margin - (imgHeight - heightLeft);
+              pdf.addImage(imgData, "PNG", margin, position, usableWidth, imgHeight);
+              heightLeft -= (pageHeight - margin * 2);
+            }
+
+            pdf.save("RideLog_Z_Full_Report.pdf");
             return;
           } catch (err) {
             console.warn("jsPDF fallback to window.print():", err);
@@ -958,9 +1384,8 @@
       });
 
       // Initial render
-      renderTable();
-      drawZChart();
-      drawMapChart();
+      computeSpectrumDFT(state.zHistory.slice(-128), 33.3);
+      renderAllVisuals();
     })();
   </script>
 </body>
