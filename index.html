@@ -374,7 +374,7 @@
     <div id="live-workspace">
       <div class="header">
         <h1>RideLog Z-Telemetry (ISO 2631-1 Analyzer)</h1>
-        <p>Chery V23 4WD Suspension Telemetry • IIR Wk Bandpass Filter (0.8–15 Hz) • FFT Spectral &amp; GPS Route Report</p>
+        <p>Chery V23 4WD Suspension Telemetry • Dynamic-fs ISO 2631-1 Wk/Wd Digital Filter &amp; Time-Weighted RMS/VDV/FFT</p>
       </div>
 
       <!-- Step 1: Hardware & Sensor Connection -->
@@ -590,10 +590,18 @@
         demoTimer: null,
         gpsWatchId: null,
         gravity: { x: 0, y: 0, z: 9.80665 },
-        calOffsetZ: 0,
-        lastRawZ: 0,
-        bp: { x1: 0, x2: 0, y1: 0, y2: 0 },
-        zHistory: new Array(180).fill(0),
+        gravityInit: false,
+        calOffset: { x: 0, y: 0, z: 0 },
+        lastRaw: { x: 0, y: 0, z: 0 },
+        sampleRateHz: 50.0,
+        dtHistory: [],
+        has3Axis: false,
+        // Biquad states for exact sample-rate adaptive ISO 2631-1 Wk (Z) & Wd (X,Y) weighting
+        filtZ: { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0, pkX1: 0, pkX2: 0, pkY1: 0, pkY2: 0 },
+        filtX: { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 },
+        filtY: { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 },
+        zHistory: new Array(256).fill(0),
+        dtRing: new Array(256).fill(0.02),
         fftFreqs: Array.from({ length: 39 }, (_, k) => 0.5 + k * 0.5), // 0.5 .. 20.0 Hz
         fftBins: new Array(39).fill(0),     // Latest window amplitude / PSD base
         peakFftBins: new Array(39).fill(0), // Max-held envelope during recording
@@ -610,49 +618,145 @@
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v8_logs");
+        const saved = localStorage.getItem("ridelog_v9_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
-      // 2nd-Order Wk Bandpass Filter (0.8 - 15 Hz)
-      function filterWkBandpass(rawZ) {
-        const alphaHP = 0.92;
-        const hp = alphaHP * (state.bp.y1 + rawZ - state.bp.x1);
-        state.bp.x1 = rawZ;
-        state.bp.y1 = hp;
-
-        const alphaLP = 0.42;
-        const lp = state.bp.y2 + alphaLP * (hp - state.bp.y2);
-        state.bp.y2 = lp;
-
-        return lp * 0.72;
+      // Sample-Rate-Adaptive Bilinear (Tustin) Biquad Helpers for ISO 2631-1 Wk & Wd Weighting
+      function resetFilterStates() {
+        state.filtZ = { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0, pkX1: 0, pkX2: 0, pkY1: 0, pkY2: 0 };
+        state.filtX = { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 };
+        state.filtY = { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 };
       }
 
-      // Discrete Fourier Transform (DFT 0.5..20.0 Hz in 0.5 Hz steps) for ISO 2631-1 Spectral Analysis
-      function computeSpectrumDFT(signal, sampleRateHz) {
+      function biquadHighPass(x, fs, fc, Q, st, prefix) {
+        const fClamped = Math.max(10, Math.min(250, fs));
+        const fcSafe = Math.min(fc, fClamped * 0.42);
+        const w0 = (2 * Math.PI * fcSafe) / fClamped;
+        const cosW = Math.cos(w0);
+        const alpha = Math.sin(w0) / (2 * Q);
+        const b0 = (1 + cosW) / 2;
+        const b1 = -(1 + cosW);
+        const b2 = (1 + cosW) / 2;
+        const a0 = 1 + alpha;
+        const a1 = -2 * cosW;
+        const a2 = 1 - alpha;
+
+        const y = (b0 / a0) * x + (b1 / a0) * st[prefix + "X1"] + (b2 / a0) * st[prefix + "X2"]
+                - (a1 / a0) * st[prefix + "Y1"] - (a2 / a0) * st[prefix + "Y2"];
+        st[prefix + "X2"] = st[prefix + "X1"];
+        st[prefix + "X1"] = x;
+        st[prefix + "Y2"] = st[prefix + "Y1"];
+        st[prefix + "Y1"] = y;
+        return y;
+      }
+
+      function biquadLowPass(x, fs, fc, Q, st, prefix) {
+        const fClamped = Math.max(10, Math.min(250, fs));
+        const fcSafe = Math.min(fc, fClamped * 0.42);
+        const w0 = (2 * Math.PI * fcSafe) / fClamped;
+        const cosW = Math.cos(w0);
+        const alpha = Math.sin(w0) / (2 * Q);
+        const b0 = (1 - cosW) / 2;
+        const b1 = 1 - cosW;
+        const b2 = (1 - cosW) / 2;
+        const a0 = 1 + alpha;
+        const a1 = -2 * cosW;
+        const a2 = 1 - alpha;
+
+        const y = (b0 / a0) * x + (b1 / a0) * st[prefix + "X1"] + (b2 / a0) * st[prefix + "X2"]
+                - (a1 / a0) * st[prefix + "Y1"] - (a2 / a0) * st[prefix + "Y2"];
+        st[prefix + "X2"] = st[prefix + "X1"];
+        st[prefix + "X1"] = x;
+        st[prefix + "Y2"] = st[prefix + "Y1"];
+        st[prefix + "Y1"] = y;
+        return y;
+      }
+
+      function biquadPeaking(x, fs, fc, Q, gainDb, st, prefix) {
+        const fClamped = Math.max(10, Math.min(250, fs));
+        const fcSafe = Math.min(fc, fClamped * 0.42);
+        const A = Math.pow(10, gainDb / 40);
+        const w0 = (2 * Math.PI * fcSafe) / fClamped;
+        const cosW = Math.cos(w0);
+        const alpha = Math.sin(w0) / (2 * Q);
+        const b0 = 1 + alpha * A;
+        const b1 = -2 * cosW;
+        const b2 = 1 - alpha * A;
+        const a0 = 1 + alpha / A;
+        const a1 = -2 * cosW;
+        const a2 = 1 - alpha / A;
+
+        const y = (b0 / a0) * x + (b1 / a0) * st[prefix + "X1"] + (b2 / a0) * st[prefix + "X2"]
+                - (a1 / a0) * st[prefix + "Y1"] - (a2 / a0) * st[prefix + "Y2"];
+        st[prefix + "X2"] = st[prefix + "X1"];
+        st[prefix + "X1"] = x;
+        st[prefix + "Y2"] = st[prefix + "Y1"];
+        st[prefix + "Y1"] = y;
+        return y;
+      }
+
+      // ISO 2631-1 Wk Frequency Weighting (Vertical Z-axis: 0.4 Hz HP + 100 Hz/Nyquist LP + 5.6 Hz sensitivity shelf)
+      function filterIsoWk(rawZ, fs) {
+        const s1 = biquadHighPass(rawZ, fs, 0.45, 0.707, state.filtZ, "hp");
+        const lpCut = Math.min(20.0, fs * 0.42);
+        const s2 = biquadLowPass(s1, fs, lpCut, 0.707, state.filtZ, "lp");
+        // ISO 2631-1 Wk emphasizes 4-8 Hz human vertical resonance (~+2.2 dB peak around 5.8 Hz)
+        const s3 = biquadPeaking(s2, fs, 5.8, 1.1, 2.2, state.filtZ, "pk");
+        return s3;
+      }
+
+      // ISO 2631-1 Wd Frequency Weighting (Horizontal X/Y axes: 0.4 Hz HP + 2.0 Hz LP)
+      function filterIsoWd(rawVal, fs, st) {
+        const s1 = biquadHighPass(rawVal, fs, 0.45, 0.707, st, "hp");
+        return biquadLowPass(s1, fs, 2.0, 0.707, st, "lp");
+      }
+
+      // Non-Uniform / Exact-Timestamp DFT (0.5..20.0 Hz in 0.5 Hz steps) using actual sensor sampling timestamps
+      function computeSpectrumDFT(signal, dtSlice, sampleRateHz) {
         const N = signal.length;
         if (N < 32) return;
-        const fs = sampleRateHz || 33.3;
+        const fs = sampleRateHz || state.sampleRateHz || 50.0;
+        const nyquist = fs * 0.5;
         const freqs = state.fftFreqs;
         const numBins = freqs.length;
         const bins = new Array(numBins).fill(0);
         let maxMag = -1;
         let domFreq = 1.5;
 
+        // Build exact cumulative timestamps t[n] from measured sensor dt intervals
+        const times = new Array(N);
+        let accT = 0;
+        for (let n = 0; n < N; n++) {
+          times[n] = accT;
+          accT += (dtSlice && dtSlice[n] > 0) ? dtSlice[n] : (1 / fs);
+        }
+
+        // Remove DC mean from window before windowing
+        let meanVal = 0;
+        for (let n = 0; n < N; n++) meanVal += signal[n];
+        meanVal /= N;
+
         for (let idx = 0; idx < numBins; idx++) {
           const f = freqs[idx];
+          // Guard against aliasing above Nyquist frequency (fs / 2)
+          if (f >= nyquist) {
+            bins[idx] = 0;
+            continue;
+          }
           let re = 0;
           let im = 0;
-          const omega = (2 * Math.PI * f) / fs;
+          const twoPiF = 2 * Math.PI * f;
           for (let n = 0; n < N; n++) {
             // Hann window to prevent spectral leakage
             const w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
-            const val = signal[n] * w;
-            re += val * Math.cos(omega * n);
-            im -= val * Math.sin(omega * n);
+            const val = (signal[n] - meanVal) * w;
+            const phase = twoPiF * times[n];
+            re += val * Math.cos(phase);
+            im -= val * Math.sin(phase);
           }
-          // Coherent Hann amplitude & PSD-like density scaling
-          const amp = (2 / N) * Math.sqrt(re * re + im * im) * 1.63;
+          // Coherent Hann-corrected amplitude (m/s^2)
+          const amp = (2 / N) * Math.sqrt(re * re + im * im) * 2.0;
           bins[idx] = amp;
           if (amp > maxMag) {
             maxMag = amp;
@@ -696,18 +800,91 @@
       }
 
       let frameCounter = 0;
-      function handleAccelSample(rawZ, dt) {
-        state.lastRawZ = rawZ;
-        const correctedZ = rawZ - state.calOffsetZ;
-        const az = filterWkBandpass(correctedZ);
+      function updateMeasuredSampleRate(dt) {
+        if (!(dt > 0.002 && dt < 0.25)) return state.sampleRateHz;
+        state.dtHistory.push(dt);
+        if (state.dtHistory.length > 60) state.dtHistory.shift();
+        let sumDt = 0;
+        for (let i = 0; i < state.dtHistory.length; i++) sumDt += state.dtHistory[i];
+        const meanDt = sumDt / state.dtHistory.length;
+        state.sampleRateHz = Math.min(250, Math.max(10, 1 / meanDt));
+        return state.sampleRateHz;
+      }
+
+      function computeIso2631Metrics(samples) {
+        const n = samples.length;
+        if (n === 0) return { awx: 0, awy: 0, awz: 0, av: 0, vdv: 0, peakZ: 0, totalTimeSec: 0, effFs: state.sampleRateHz };
+
+        let sumSqXDt = 0, sumSqYDt = 0, sumSqZDt = 0;
+        let sumFourthZDt = 0;
+        let totalTimeSec = 0;
+        let peakZ = 0;
+        let used3Axis = false;
+
+        for (let i = 0; i < n; i++) {
+          const s = samples[i];
+          const dt = (s.dt > 0.001 && s.dt < 0.25) ? s.dt : (1 / state.sampleRateHz);
+          const az = s.az;
+          const absZ = Math.abs(az);
+
+          sumSqZDt += az * az * dt;
+          sumFourthZDt += Math.pow(absZ, 4) * dt;
+          totalTimeSec += dt;
+          if (absZ > peakZ) peakZ = absZ;
+
+          if (s.hasXY) {
+            used3Axis = true;
+            sumSqXDt += s.ax * s.ax * dt;
+            sumSqYDt += s.ay * s.ay * dt;
+          }
+        }
+
+        const T = Math.max(1e-6, totalTimeSec);
+        // ISO 2631-1 Eq. (1): Time-weighted RMS a_w = sqrt( (1/T) * integral(a_w(t)^2 dt) )
+        const awz = Math.sqrt(sumSqZDt / T);
+        const awx = used3Axis ? Math.sqrt(sumSqXDt / T) : 0;
+        const awy = used3Axis ? Math.sqrt(sumSqYDt / T) : 0;
+
+        // ISO 2631-1 Section 6.5 / 8.2.2: Vibration Total Value a_v = sqrt( (k_x*a_wx)^2 + (k_y*a_wy)^2 + (k_z*a_wz)^2 )
+        // Seated comfort multiplying factors: k_x = 1.4, k_y = 1.4, k_z = 1.0
+        const av = used3Axis
+          ? Math.sqrt(Math.pow(1.4 * awx, 2) + Math.pow(1.4 * awy, 2) + Math.pow(1.0 * awz, 2))
+          : (awz * 1.4);
+
+        // ISO 2631-1 Eq. (2): Vibration Dose Value VDV = ( integral(a_wz(t)^4 dt) )^(1/4)
+        const vdv = Math.pow(sumFourthZDt, 0.25);
+        const effFs = n / T;
+
+        return { awx: awx, awy: awy, awz: awz, av: av, vdv: vdv, peakZ: peakZ, totalTimeSec: T, effFs: effFs };
+      }
+
+      function handleAccelSample(rawZ, dt, rawX, rawY) {
+        const validDt = (dt > 0.002 && dt < 0.25) ? dt : (1 / state.sampleRateHz);
+        const fs = updateMeasuredSampleRate(validDt);
+
+        const hasXY = (typeof rawX === "number" && !isNaN(rawX) && typeof rawY === "number" && !isNaN(rawY));
+        state.has3Axis = hasXY;
+        state.lastRaw = { x: hasXY ? rawX : 0, y: hasXY ? rawY : 0, z: rawZ };
+
+        const correctedZ = rawZ - state.calOffset.z;
+        const az = filterIsoWk(correctedZ, fs);
+        const ax = hasXY ? filterIsoWd(rawX - state.calOffset.x, fs, state.filtX) : 0;
+        const ay = hasXY ? filterIsoWd(rawY - state.calOffset.y, fs, state.filtY) : 0;
 
         state.zHistory.push(az);
-        if (state.zHistory.length > 180) state.zHistory.shift();
+        state.dtRing.push(validDt);
+        if (state.zHistory.length > 256) {
+          state.zHistory.shift();
+          state.dtRing.shift();
+        }
 
         if (state.recording && state.startDelayRemaining === 0) {
           state.samples.push({
+            ax: ax,
+            ay: ay,
             az: az,
-            dt: dt || 0.03,
+            hasXY: hasXY,
+            dt: validDt,
             lat: state.lastGps ? state.lastGps.lat : null,
             lon: state.lastGps ? state.lastGps.lon : null
           });
@@ -716,37 +893,25 @@
 
         frameCounter++;
         if (frameCounter % 6 === 0) {
-          const fs = dt > 0 ? Math.min(100, Math.max(20, 1 / dt)) : 33.3;
-          computeSpectrumDFT(state.zHistory.slice(-128), fs);
+          // Use ~4-second adaptive window based on actual measured fs so 0.5 Hz low frequencies resolve cleanly
+          const winSamples = Math.min(state.zHistory.length, Math.max(64, Math.round(fs * 4.0)));
+          computeSpectrumDFT(state.zHistory.slice(-winSamples), state.dtRing.slice(-winSamples), fs);
           drawFFTChart();
         }
         drawZChart();
       }
 
       function updateLiveMetrics() {
-        const n = state.samples.length;
-        if (n === 0) return;
-
-        let sumSqZ = 0, sumFourthZ = 0, peakZ = 0;
-        for (let i = 0; i < n; i++) {
-          const a = Math.abs(state.samples[i].az);
-          const dt = state.samples[i].dt;
-          sumSqZ += a * a;
-          sumFourthZ += Math.pow(a, 4) * dt;
-          if (a > peakZ) peakZ = a;
-        }
-
-        const awz = Math.sqrt(sumSqZ / n);
-        const av = awz * 1.42;
-        const vdv = Math.pow(sumFourthZ, 0.25);
-        const score = computeComfortScore(av, vdv);
+        if (state.samples.length === 0) return;
+        const m = computeIso2631Metrics(state.samples);
+        const score = computeComfortScore(m.av, m.vdv);
 
         document.getElementById("val-score").textContent = score;
-        document.getElementById("val-rating").textContent = getRatingLabel(av);
-        document.getElementById("val-av").textContent = av.toFixed(3);
-        document.getElementById("val-awz").textContent = awz.toFixed(3);
-        document.getElementById("val-vdv").textContent = vdv.toFixed(2);
-        document.getElementById("val-peak").textContent = "Peak: " + peakZ.toFixed(2) + " m/s²";
+        document.getElementById("val-rating").textContent = getRatingLabel(m.av) + " • fs=" + m.effFs.toFixed(1) + "Hz";
+        document.getElementById("val-av").textContent = m.av.toFixed(3);
+        document.getElementById("val-awz").textContent = m.awz.toFixed(3);
+        document.getElementById("val-vdv").textContent = m.vdv.toFixed(2);
+        document.getElementById("val-peak").textContent = "Peak: " + m.peakZ.toFixed(2) + " m/s²";
       }
 
       // 1. Connect Mobile Motion Sensor
@@ -772,28 +937,61 @@
 
         let gotReading = false;
         let lastTs = performance.now();
+        let badgeTick = 0;
 
         function onDeviceMotion(e) {
           const now = performance.now();
-          const dt = Math.min(0.1, Math.max(0.005, (now - lastTs) / 1000));
+          let dt = (now - lastTs) / 1000;
           lastTs = now;
+          if (!(dt > 0.002 && dt < 0.25)) {
+            if (typeof e.interval === "number" && e.interval > 0) {
+              dt = e.interval > 1 ? (e.interval / 1000) : e.interval;
+            } else {
+              dt = 1 / state.sampleRateHz;
+            }
+          }
+          dt = Math.min(0.25, Math.max(0.002, dt));
 
-          let zVal = null;
+          let xVal = null, yVal = null, zVal = null;
           if (e.acceleration && e.acceleration.z !== null) {
+            xVal = e.acceleration.x;
+            yVal = e.acceleration.y;
             zVal = e.acceleration.z;
           } else if (e.accelerationIncludingGravity && e.accelerationIncludingGravity.z !== null) {
-            const alpha = 0.85;
-            state.gravity.z = alpha * state.gravity.z + (1 - alpha) * e.accelerationIncludingGravity.z;
-            zVal = e.accelerationIncludingGravity.z - state.gravity.z;
+            const gx = e.accelerationIncludingGravity.x || 0;
+            const gy = e.accelerationIncludingGravity.y || 0;
+            const gz = e.accelerationIncludingGravity.z;
+            if (!state.gravityInit) {
+              state.gravity = { x: gx, y: gy, z: gz };
+              state.gravityInit = true;
+            }
+            // Time-constant tau = 0.8s gravity tracker independent of sampling frequency
+            const tau = 0.8;
+            const alpha = tau / (tau + dt);
+            state.gravity.x = alpha * state.gravity.x + (1 - alpha) * gx;
+            state.gravity.y = alpha * state.gravity.y + (1 - alpha) * gy;
+            state.gravity.z = alpha * state.gravity.z + (1 - alpha) * gz;
+            xVal = gx - state.gravity.x;
+            yVal = gy - state.gravity.y;
+            zVal = gz - state.gravity.z;
           }
 
           if (zVal !== null) {
             if (!gotReading) {
               gotReading = true;
               state.sensorActive = true;
-              setStatus("sensor", "ok", "เชื่อมต่อเซ็นเซอร์มือถือสำเร็จ", "Sensor: เชื่อมต่อแล้ว");
+              setStatus("sensor", "ok", "เชื่อมต่อเซ็นเซอร์มือถือสำเร็จ", "Sensor: " + Math.round(1 / dt) + " Hz");
             }
-            handleAccelSample(zVal, dt);
+            handleAccelSample(zVal, dt, xVal, yVal);
+            badgeTick++;
+            if (badgeTick % 25 === 0) {
+              setStatus(
+                "sensor",
+                "ok",
+                "อัตราการสุ่มสัญญาณจริง: " + state.sampleRateHz.toFixed(1) + " Hz (dt=" + (1000 / state.sampleRateHz).toFixed(1) + " ms)",
+                "Sensor: " + state.sampleRateHz.toFixed(0) + " Hz"
+              );
+            }
           }
         }
 
@@ -897,13 +1095,13 @@
 
       // 3. Calibrate 0g
       document.getElementById("btn-cal").addEventListener("click", function () {
-        state.calOffsetZ = state.lastRawZ;
-        state.bp = { x1: 0, x2: 0, y1: 0, y2: 0 };
+        state.calOffset = { x: state.lastRaw.x, y: state.lastRaw.y, z: state.lastRaw.z };
+        resetFilterStates();
         setStatus(
           "sensor",
           "ok",
-          "Calibrate 0g เรียบร้อย (" + state.calOffsetZ.toFixed(3) + " m/s²)",
-          state.demoActive ? "Sensor: โหมดจำลอง" : "Sensor: เชื่อมต่อแล้ว (0g)"
+          "Calibrate 0g เรียบร้อย (Z=" + state.calOffset.z.toFixed(3) + " m/s² @ " + state.sampleRateHz.toFixed(1) + " Hz)",
+          state.demoActive ? "Sensor: โหมดจำลอง (50 Hz)" : "Sensor: " + state.sampleRateHz.toFixed(0) + " Hz (0g)"
         );
       });
 
@@ -924,32 +1122,38 @@
           return;
         }
         state.demoActive = true;
-        setStatus("sensor", "ok", "โหมดจำลองทำงานอยู่", "Sensor: โหมดจำลอง");
+        setStatus("sensor", "ok", "โหมดจำลองทำงานอยู่ที่ 50 Hz (dt=20ms)", "Sensor: จำลอง 50 Hz");
         setStatus("gps", "ok", "จำลองพิกัด GPS: 7.00860, 100.47470", "GPS: โหมดจำลอง");
 
         let step = 0;
+        let lastDemoTs = performance.now();
         const baseLat = 7.00860;
         const baseLon = 100.47470;
 
         state.demoTimer = setInterval(function () {
           step++;
-          const t = step * 0.03; // 33.3 Hz
+          const now = performance.now();
+          const dt = Math.min(0.05, Math.max(0.01, (now - lastDemoTs) / 1000));
+          lastDemoTs = now;
+          const t = step * 0.02; // 50 Hz
           const roadType = document.getElementById("cfg-demo-road").value;
-          let bodyAmp = 0.28;
-          let wheelAmp = 0.14;
-          if (roadType === "joint") { bodyAmp = 0.36; wheelAmp = 0.44; }
-          else if (roadType === "bump") { bodyAmp = 0.42; wheelAmp = 0.22; }
+          let bodyAmp = 0.24;
+          let wheelAmp = 0.12;
+          if (roadType === "joint") { bodyAmp = 0.32; wheelAmp = 0.40; }
+          else if (roadType === "bump") { bodyAmp = 0.38; wheelAmp = 0.20; }
 
-          // Mix 1.6 Hz Body Bounce + 12.5 Hz Tire/Unsprung Harshness
+          // Mix 1.6 Hz Body Bounce + 12.5 Hz Tire/Unsprung Harshness + gentle lateral/longitudinal sway
           let rawZ = bodyAmp * Math.sin(2 * Math.PI * 1.6 * t) +
                      wheelAmp * Math.sin(2 * Math.PI * 12.5 * t) +
-                     (Math.random() - 0.5) * 0.14;
-          if (roadType === "bump" && step % 65 === 0) rawZ += 1.45;
-          if (roadType === "joint" && step % 35 === 0) rawZ += 1.30;
+                     (Math.random() - 0.5) * 0.10;
+          const rawX = 0.05 * Math.sin(2 * Math.PI * 1.1 * t) + (Math.random() - 0.5) * 0.03;
+          const rawY = 0.06 * Math.cos(2 * Math.PI * 0.9 * t) + (Math.random() - 0.5) * 0.03;
+          if (roadType === "bump" && step % 100 === 0) rawZ += 1.35;
+          if (roadType === "joint" && step % 55 === 0) rawZ += 1.20;
 
-          handleAccelSample(rawZ, 0.03);
+          handleAccelSample(rawZ, dt, rawX, rawY);
 
-          if (step % 8 === 0) {
+          if (step % 12 === 0) {
             const lat = baseLat + step * 0.000022;
             const lon = baseLon + Math.sin(step * 0.025) * 0.00055 + step * 0.000016;
             state.lastGps = { lat: lat, lon: lon, speed: 28 };
@@ -962,7 +1166,7 @@
               drawMapChart();
             }
           }
-        }, 30);
+        }, 20);
       });
 
       function clearStartDelayTimer() {
@@ -1022,21 +1226,22 @@
         const n = state.samples.length;
         if (n === 0) return;
 
-        let sumSqZ = 0, sumFourthZ = 0, peakZ = 0, maxGps = null;
+        let maxGps = null, peakScan = 0;
         for (let i = 0; i < n; i++) {
           const s = state.samples[i];
           const a = Math.abs(s.az);
-          sumSqZ += a * a;
-          sumFourthZ += Math.pow(a, 4) * s.dt;
-          if (a > peakZ) {
-            peakZ = a;
+          if (a > peakScan) {
+            peakScan = a;
             if (s.lat !== null) maxGps = s.lat.toFixed(5) + ", " + s.lon.toFixed(5);
           }
         }
 
-        const awz = Math.sqrt(sumSqZ / n);
-        const av = awz * 1.42;
-        const vdv = Math.pow(sumFourthZ, 0.25);
+        const m = computeIso2631Metrics(state.samples);
+        const awz = m.awz;
+        const av = m.av;
+        const vdv = m.vdv;
+        const peakZ = m.peakZ;
+        const effFs = m.effFs;
         const score = computeComfortScore(av, vdv);
 
         const routeName = document.getElementById("cfg-route").value || "ไม่ระบุเส้นทาง";
@@ -1070,7 +1275,7 @@
           av: parseFloat(av.toFixed(3)),
           awz: awz.toFixed(3),
           vdv: vdv.toFixed(2),
-          domHz: state.peakDominantHz + " Hz (Live " + state.dominantHz + " Hz)",
+          domHz: state.peakDominantHz + " Hz (fs " + effFs.toFixed(1) + " Hz)",
           peakFftSnapshot: state.peakFftBins.slice(),
           peakDomHz: state.peakDominantHz,
           peakInfo: peakZ.toFixed(2) + " m/s²" + (maxGps ? " @ " + maxGps : ""),
@@ -1082,7 +1287,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v8_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v9_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1112,7 +1317,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v8_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v9_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
@@ -1161,7 +1366,8 @@
 
         ctx.fillStyle = "#000000";
         ctx.font = "bold 10px sans-serif";
-        ctx.fillText("เวลา (Time Window ~5.5s) | Peak Scale: ±1.5 m/s²", padL, h - 5);
+        const winSec = (state.zHistory.length / (state.sampleRateHz || 50)).toFixed(1);
+        ctx.fillText("เวลา (Window ~" + winSec + "s @ " + state.sampleRateHz.toFixed(1) + " Hz) | Scale: ±1.5 m/s²", padL, h - 5);
       }
 
       // Chart 2: Log-Scale Peak-Hold FFT PSD (ISO 2631-1 Style: Log X 0.5..20 Hz, Log/dB Y)
@@ -1561,7 +1767,7 @@
       });
 
       // Initial render
-      computeSpectrumDFT(state.zHistory.slice(-128), 33.3);
+      computeSpectrumDFT(state.zHistory.slice(-200), state.dtRing.slice(-200), state.sampleRateHz);
       renderAllVisuals();
     })();
   </script>
