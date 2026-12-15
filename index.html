@@ -374,7 +374,7 @@
     <div id="live-workspace">
       <div class="header">
         <h1>RideLog Z-Telemetry (ISO 2631-1 Analyzer)</h1>
-        <p>Chery V23 4WD Suspension Telemetry • Dynamic-fs ISO 2631-1 Wk/Wd Digital Filter &amp; Time-Weighted RMS/VDV/FFT</p>
+        <p>Chery V23 4WD Suspension Telemetry • ISO 2631-1:1997 Annex A Wk/Wd • Damping Regime Analysis (Underdamped / Critically Damped / Overdamped)</p>
       </div>
 
       <!-- Step 1: Hardware & Sensor Connection -->
@@ -454,6 +454,20 @@
           </div>
         </div>
 
+        <!-- Suspension Damping Regime Analyzer (Underdamped / Critically Damped / Overdamped) -->
+        <div id="damping-panel" style="background:#f8fafc; border:1px solid #cbd5e1; border-left:5px solid #0f766e; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
+            <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🔧 วิเคราะห์สภาวะการหน่วงโช้ค (Suspension Damping Regime — Body Bounce 0.8–3.0 Hz):</span>
+            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">รอข้อมูลการสั่น...</span>
+          </div>
+          <div id="val-damping-metrics" style="font-size:12px; color:#1e293b; font-weight:600; margin-bottom:3px;">
+            Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Body fn: -- Hz
+          </div>
+          <div id="val-damping-advice" style="font-size:11.5px; color:#334155;">
+            คำแนะนำการปรับคลิก Tein: บันทึกการวิ่งผ่านพื้นถนนหรือเนินเพื่อวิเคราะห์อัตราส่วนการหน่วง (ζ &lt; 0.65 Underdamped, 0.65–1.05 Critically Damped, &gt; 1.05 Overdamped)
+          </div>
+        </div>
+
         <!-- 4 Full-Detail Engineering Charts (Restored from v1 + GPS Map) -->
         <div class="canvas-row">
           <div>
@@ -461,7 +475,7 @@
             <canvas id="chart-z" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความถี่สูงสุด Log-Scale (Peak-Hold FFT PSD 0.5–20 Hz, ISO 2631-1 Style)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความหนาแน่นพลังงานช่วงล่าง Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
             <canvas id="chart-fft" width="440" height="210"></canvas>
           </div>
         </div>
@@ -501,9 +515,9 @@
                 <th>ระยะทาง / ความเร็วเฉลี่ย</th>
                 <th>Score</th>
                 <th>a_v (m/s²)</th>
-                <th>a_wz (m/s²)</th>
-                <th>VDV</th>
-                <th>Dominant Hz / Max Jolt &amp; GPS</th>
+                <th>a_wz / VDV</th>
+                <th>สภาวะหน่วง (Damping ζ)</th>
+                <th>Dom Hz / CF &amp; MTVV / Peak</th>
               </tr>
             </thead>
             <tbody id="results-tbody">
@@ -521,7 +535,7 @@
       <div class="pdf-header-box">
         <div>
           <h3>รายงานผลการทดสอบความนุ่มนวลช่วงล่าง (ISO 2631-1 Ride Comfort Report)</h3>
-          <div class="pdf-meta" id="pdf-vehicle-meta">รถยนต์ทดสอบ: Chery V23 4WD | ระบบวิเคราะห์: RideLog Z-Telemetry (0.8–15 Hz Wk Bandpass)</div>
+          <div class="pdf-meta" id="pdf-vehicle-meta">รถยนต์ทดสอบ: Chery V23 4WD | ระบบวิเคราะห์: RideLog Z-Telemetry (ISO 2631-1:1997 Annex A Wk/Wd, k_x=k_y=k_z=1.0)</div>
         </div>
         <div class="pdf-meta" id="pdf-date-meta">วันที่ออกรายงาน: --</div>
       </div>
@@ -535,7 +549,7 @@
           <img id="pdf-img-z" class="pdf-chart-img" alt="Z-Axis Chart" />
         </div>
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">2. กราฟสเปกตรัมความถี่สูงสุด Log-Scale FFT Peak-Hold PSD (0.5–20 Hz, ISO 2631-1 Style)</div>
+          <div class="pdf-chart-title">2. กราฟสเปกตรัมความหนาแน่นพลังงาน Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
           <img id="pdf-img-fft" class="pdf-chart-img" alt="FFT Spectrum Chart" />
         </div>
         <div class="pdf-chart-card">
@@ -554,11 +568,19 @@
       <div id="pdf-table-container"></div>
 
       <div class="pdf-iso-ref">
-        <strong>เกณฑ์อ้างอิงมาตรฐาน ISO 2631-1 (Whole-Body Vibration Comfort Scale):</strong><br/>
-        • <strong>a_v &lt; 0.315 m/s² (Score ≥ 80):</strong> Not uncomfortable (นุ่มสบาย ไม่รู้สึกรำคาญ)<br/>
-        • <strong>0.315 – 0.63 m/s² (Score 65–79):</strong> A little uncomfortable (เริ่มรู้สึกสะเทือนเล็กน้อยตามรอยต่อถนน)<br/>
-        • <strong>0.50 – 1.00 m/s² (Score 50–64):</strong> Fairly uncomfortable (ค่อนข้างสะเทือน แรงดีดตัวสูง)<br/>
-        • <strong>หมายเหตุการวิเคราะห์ความถี่:</strong> ช่วง 1.0–2.2 Hz แสดงการยุบ-ยืดของตัวถัง (Body Bounce / Damping Control) ส่วนช่วง 10–15 Hz แสดงแรงกระแทกใต้สปริงและยาง (Unsprung Wheel Hop / Tire Harshness)
+        <strong>เกณฑ์อ้างอิงมาตรฐาน ISO 2631-1:1997 Annex C.2.2 (Comfort Reactions to Vibration Environments, k_x = k_y = k_z = 1.0):</strong><br/>
+        • <strong>a_v &lt; 0.315 m/s²:</strong> Not uncomfortable (ไม่รู้สึกรำคาญ / นุ่มสบาย)<br/>
+        • <strong>0.315 – 0.63 m/s²:</strong> A little uncomfortable (รู้สึกรำคาญเล็กน้อย)<br/>
+        • <strong>0.50 – 1.00 m/s²:</strong> Fairly uncomfortable (รู้สึกรำคาญพอสมควร)<br/>
+        • <strong>0.80 – 1.60 m/s²:</strong> Uncomfortable (รู้สึกรำคาญ / สะเทือนมาก)<br/>
+        • <strong>1.25 – 2.50 m/s²:</strong> Very uncomfortable (รู้สึกรำคาญมาก)<br/>
+        • <strong>a_v &gt; 2.00 m/s²:</strong> Extremely uncomfortable (รู้สึกรำคาญอย่างยิ่ง)<br/>
+        • <strong>เกณฑ์ตรวจสอบแรงกระแทกฉับพลัน (ISO 2631-1 Clause 6.3):</strong> หากค่า Crest Factor (CF = Peak / a_wz) &gt; 9 มาตรฐานกำหนดให้ใช้ค่า <strong>MTVV</strong> (Maximum Transient Vibration Value, หน้าต่าง 1 วินาที) และ <strong>VDV</strong> ประกอบการประเมินหลักร่วมกับ a_v<br/>
+        • <strong>เกณฑ์วิเคราะห์สภาวะการหน่วงโช้คอัพ (Suspension Damping Regime — Body Mode 0.8–3.0 Hz):</strong> คำนวณจากครึ่งกำลังแบนด์วิดท์ (Half-Power Bandwidth, Q = f_n / Δf₋₃dB, ζ = 1/(2Q)) ร่วมกับอัตราส่วนการยุบตัวของยอดคลื่นอิสระ (Logarithmic Decrement, δ = ln(A₁/A₂)):<br/>
+          &nbsp;&nbsp;1) <strong>Underdamped (ζ &lt; 0.65 | Q &gt; 0.77):</strong> โช้คหนืดน้อยเกินไป ตัวถังเด้งแถมหลายจังหวะ (Overshoot / Bouncy) ควรเพิ่มความหนืด (ปรับคลิก Tein ไปทางแข็งขึ้น)<br/>
+          &nbsp;&nbsp;2) <strong>Critically Damped / Optimal Comfort-Control (0.65 ≤ ζ ≤ 1.05):</strong> การหน่วงเหมาะสมที่สุด ตัวถังยุบแล้วคืนตัวนิ่งใน 1 จังหวะโดยไม่เด้งซ้ำและไม่กระด้าง<br/>
+          &nbsp;&nbsp;3) <strong>Overdamped (ζ &gt; 1.05 | Q &lt; 0.48):</strong> โช้คหนืดมากเกินไป (Packing Down / Harsh) สปริงคืนตัวช้า ส่งแรงสะเทือนเข้าห้องโดยสาร ควรคลายความหนืด (ปรับคลิก Tein ไปทางนุ่มลง)<br/>
+        • <strong>หมายเหตุการวิเคราะห์สเปกตรัม PSD (Unweighted):</strong> คำนวณจากสัญญาณความเร่งก่อนถ่วงน้ำหนักเพื่อไม่ให้บิดเบือนพลังงานจริง โดยช่วง 1.0–2.5 Hz แสดงการยุบ-ยืดของตัวถัง (Body Bounce) และช่วง 10–16 Hz แสดงการสั่นของชุดล้อใต้สปริง (Unsprung Wheel Hop)
       </div>
     </div>
   </div>
@@ -596,12 +618,18 @@
         sampleRateHz: 50.0,
         dtHistory: [],
         has3Axis: false,
-        // Biquad states for exact sample-rate adaptive ISO 2631-1 Wk (Z) & Wd (X,Y) weighting
-        filtZ: { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0, pkX1: 0, pkX2: 0, pkY1: 0, pkY2: 0 },
-        filtX: { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 },
-        filtY: { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 },
+        // Exact ISO 2631-1:1997 Annex A cascaded biquad states (Hh, Hl, Ht, Hs)
+        filtZ: null,
+        filtX: null,
+        filtY: null,
+        cachedCoeffFs: 0,
+        cachedCoeffs: null,
+        // Unweighted Z history for true physical PSD spectrum + weighted Z history for time-series chart
+        rawZHistory: new Array(256).fill(0),
         zHistory: new Array(256).fill(0),
         dtRing: new Array(256).fill(0.02),
+        // O(1) Incremental ISO 2631-1 Recording Accumulators
+        recStats: null,
         fftFreqs: Array.from({ length: 39 }, (_, k) => 0.5 + k * 0.5), // 0.5 .. 20.0 Hz
         fftBins: new Array(39).fill(0),     // Latest window amplitude / PSD base
         peakFftBins: new Array(39).fill(0), // Max-held envelope during recording
@@ -618,163 +646,180 @@
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v9_logs");
+        const saved = localStorage.getItem("ridelog_v11_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
-      // Sample-Rate-Adaptive Bilinear (Tustin) Biquad Helpers for ISO 2631-1 Wk & Wd Weighting
+      // Exact ISO 2631-1:1997 Annex A Analog Prototypes -> Bilinear Transform with Pre-Warping
+      function createBiquadState() {
+        return { x1: 0, x2: 0, y1: 0, y2: 0 };
+      }
+
       function resetFilterStates() {
-        state.filtZ = { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0, pkX1: 0, pkX2: 0, pkY1: 0, pkY2: 0 };
-        state.filtX = { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 };
-        state.filtY = { hpX1: 0, hpX2: 0, hpY1: 0, hpY2: 0, lpX1: 0, lpX2: 0, lpY1: 0, lpY2: 0 };
+        state.filtZ = { hh: createBiquadState(), hl: createBiquadState(), ht: createBiquadState(), hs: createBiquadState() };
+        state.filtX = { hh: createBiquadState(), hl: createBiquadState(), ht: createBiquadState() };
+        state.filtY = { hh: createBiquadState(), hl: createBiquadState(), ht: createBiquadState() };
+        state.cachedCoeffFs = 0;
+        state.cachedCoeffs = null;
+      }
+      resetFilterStates();
+
+      // Converts analog 2nd-order section (b2*s^2 + b1*s + b0) / (a2*s^2 + a1*s + a0)
+      // to digital IIR biquad using Bilinear Transform with exact frequency pre-warping at fWarp
+      function bilinearSection(b2, b1, b0, a2, a1, a0, fs, fWarp) {
+        const fSafe = Math.min(fWarp, fs * 0.46);
+        const wA = 2 * Math.PI * fSafe;
+        const c = wA / Math.tan((Math.PI * fSafe) / fs);
+        const c2 = c * c;
+
+        const B0 = b2 * c2 + b1 * c + b0;
+        const B1 = -2 * b2 * c2 + 2 * b0;
+        const B2 = b2 * c2 - b1 * c + b0;
+
+        const A0 = a2 * c2 + a1 * c + a0;
+        const A1 = -2 * a2 * c2 + 2 * a0;
+        const A2 = a2 * c2 - a1 * c + a0;
+
+        return { b0: B0 / A0, b1: B1 / A0, b2: B2 / A0, a1: A1 / A0, a2: A2 / A0 };
       }
 
-      function biquadHighPass(x, fs, fc, Q, st, prefix) {
+      function getIso2631Coeffs(fs) {
         const fClamped = Math.max(10, Math.min(250, fs));
-        const fcSafe = Math.min(fc, fClamped * 0.42);
-        const w0 = (2 * Math.PI * fcSafe) / fClamped;
-        const cosW = Math.cos(w0);
-        const alpha = Math.sin(w0) / (2 * Q);
-        const b0 = (1 + cosW) / 2;
-        const b1 = -(1 + cosW);
-        const b2 = (1 + cosW) / 2;
-        const a0 = 1 + alpha;
-        const a1 = -2 * cosW;
-        const a2 = 1 - alpha;
+        if (state.cachedCoeffs && Math.abs(fClamped - state.cachedCoeffFs) < 0.25) {
+          return state.cachedCoeffs;
+        }
 
-        const y = (b0 / a0) * x + (b1 / a0) * st[prefix + "X1"] + (b2 / a0) * st[prefix + "X2"]
-                - (a1 / a0) * st[prefix + "Y1"] - (a2 / a0) * st[prefix + "Y2"];
-        st[prefix + "X2"] = st[prefix + "X1"];
-        st[prefix + "X1"] = x;
-        st[prefix + "Y2"] = st[prefix + "Y1"];
-        st[prefix + "Y1"] = y;
+        // 1. Band-limiting H_b(s) = H_h(s) * H_l(s): 2nd-order Butterworth HP f1 = 0.4 Hz, LP f2 = min(100 Hz, 0.45*fs)
+        const w1 = 2 * Math.PI * 0.4;
+        const hh = bilinearSection(1.0, 0.0, 0.0, 1.0, Math.SQRT2 * w1, w1 * w1, fClamped, 0.4);
+
+        const f2 = Math.min(100.0, fClamped * 0.45);
+        const w2 = 2 * Math.PI * f2;
+        const hl = bilinearSection(0.0, 0.0, w2 * w2, 1.0, Math.SQRT2 * w2, w2 * w2, fClamped, f2);
+
+        // 2. Wk weighting H_w(s) = H_t(s) * H_s(s) per ISO 2631-1:1997 Table A.1
+        // f3 = 12.5 Hz, f4 = 12.5 Hz, Q4 = 0.63
+        const w3k = 2 * Math.PI * 12.5;
+        const w4k = 2 * Math.PI * 12.5;
+        const Q4k = 0.63;
+        const htWk = bilinearSection(0.0, (w4k * w4k) / w3k, w4k * w4k, 1.0, w4k / Q4k, w4k * w4k, fClamped, 12.5);
+
+        // Upward step H_s(s): f5 = 2.37 Hz, Q5 = 0.91, f6 = 3.35 Hz, Q6 = 0.91
+        // H_s(s) = ((1 + s/(Q5*w5) + (s/w5)^2) / (1 + s/(Q6*w6) + (s/w6)^2)) * (w5/w6)^2
+        //        = (s^2 + (w5/Q5)*s + w5^2) / (s^2 + (w6/Q6)*s + w6^2)
+        const w5 = 2 * Math.PI * 2.37;
+        const Q5 = 0.91;
+        const w6 = 2 * Math.PI * 3.35;
+        const Q6 = 0.91;
+        const hsWk = bilinearSection(1.0, w5 / Q5, w5 * w5, 1.0, w6 / Q6, w6 * w6, fClamped, 2.8);
+
+        // 3. Wd weighting H_w(s) = H_t(s) per ISO 2631-1:1997 Table A.1 (no upward step)
+        // f3 = 2.0 Hz, f4 = 2.0 Hz, Q4 = 0.63
+        const w3d = 2 * Math.PI * 2.0;
+        const w4d = 2 * Math.PI * 2.0;
+        const Q4d = 0.63;
+        const htWd = bilinearSection(0.0, (w4d * w4d) / w3d, w4d * w4d, 1.0, w4d / Q4d, w4d * w4d, fClamped, 2.0);
+
+        state.cachedCoeffFs = fClamped;
+        state.cachedCoeffs = { hh: hh, hl: hl, htWk: htWk, hsWk: hsWk, htWd: htWd };
+        return state.cachedCoeffs;
+      }
+
+      function stepBiquad(x, c, st) {
+        const y = c.b0 * x + c.b1 * st.x1 + c.b2 * st.x2 - c.a1 * st.y1 - c.a2 * st.y2;
+        st.x2 = st.x1;
+        st.x1 = x;
+        st.y2 = st.y1;
+        st.y1 = y;
         return y;
       }
 
-      function biquadLowPass(x, fs, fc, Q, st, prefix) {
-        const fClamped = Math.max(10, Math.min(250, fs));
-        const fcSafe = Math.min(fc, fClamped * 0.42);
-        const w0 = (2 * Math.PI * fcSafe) / fClamped;
-        const cosW = Math.cos(w0);
-        const alpha = Math.sin(w0) / (2 * Q);
-        const b0 = (1 - cosW) / 2;
-        const b1 = 1 - cosW;
-        const b2 = (1 - cosW) / 2;
-        const a0 = 1 + alpha;
-        const a1 = -2 * cosW;
-        const a2 = 1 - alpha;
-
-        const y = (b0 / a0) * x + (b1 / a0) * st[prefix + "X1"] + (b2 / a0) * st[prefix + "X2"]
-                - (a1 / a0) * st[prefix + "Y1"] - (a2 / a0) * st[prefix + "Y2"];
-        st[prefix + "X2"] = st[prefix + "X1"];
-        st[prefix + "X1"] = x;
-        st[prefix + "Y2"] = st[prefix + "Y1"];
-        st[prefix + "Y1"] = y;
-        return y;
-      }
-
-      function biquadPeaking(x, fs, fc, Q, gainDb, st, prefix) {
-        const fClamped = Math.max(10, Math.min(250, fs));
-        const fcSafe = Math.min(fc, fClamped * 0.42);
-        const A = Math.pow(10, gainDb / 40);
-        const w0 = (2 * Math.PI * fcSafe) / fClamped;
-        const cosW = Math.cos(w0);
-        const alpha = Math.sin(w0) / (2 * Q);
-        const b0 = 1 + alpha * A;
-        const b1 = -2 * cosW;
-        const b2 = 1 - alpha * A;
-        const a0 = 1 + alpha / A;
-        const a1 = -2 * cosW;
-        const a2 = 1 - alpha / A;
-
-        const y = (b0 / a0) * x + (b1 / a0) * st[prefix + "X1"] + (b2 / a0) * st[prefix + "X2"]
-                - (a1 / a0) * st[prefix + "Y1"] - (a2 / a0) * st[prefix + "Y2"];
-        st[prefix + "X2"] = st[prefix + "X1"];
-        st[prefix + "X1"] = x;
-        st[prefix + "Y2"] = st[prefix + "Y1"];
-        st[prefix + "Y1"] = y;
-        return y;
-      }
-
-      // ISO 2631-1 Wk Frequency Weighting (Vertical Z-axis: 0.4 Hz HP + 100 Hz/Nyquist LP + 5.6 Hz sensitivity shelf)
+      // ISO 2631-1:1997 Wk Weighting (Vertical Z-axis: Wk(1Hz)=0.482, Wk(2Hz)=0.531, Wk(5Hz)=1.039, Wk(6.3Hz)=1.054)
       function filterIsoWk(rawZ, fs) {
-        const s1 = biquadHighPass(rawZ, fs, 0.45, 0.707, state.filtZ, "hp");
-        const lpCut = Math.min(20.0, fs * 0.42);
-        const s2 = biquadLowPass(s1, fs, lpCut, 0.707, state.filtZ, "lp");
-        // ISO 2631-1 Wk emphasizes 4-8 Hz human vertical resonance (~+2.2 dB peak around 5.8 Hz)
-        const s3 = biquadPeaking(s2, fs, 5.8, 1.1, 2.2, state.filtZ, "pk");
-        return s3;
+        const c = getIso2631Coeffs(fs);
+        const s1 = stepBiquad(rawZ, c.hh, state.filtZ.hh);
+        const s2 = stepBiquad(s1, c.hl, state.filtZ.hl);
+        const s3 = stepBiquad(s2, c.htWk, state.filtZ.ht);
+        return stepBiquad(s3, c.hsWk, state.filtZ.hs);
       }
 
-      // ISO 2631-1 Wd Frequency Weighting (Horizontal X/Y axes: 0.4 Hz HP + 2.0 Hz LP)
+      // ISO 2631-1:1997 Wd Weighting (Horizontal X/Y axes: Wd(1Hz)=1.011, Wd(2Hz)=0.890, Wd(4Hz)=0.512, Wd(8Hz)=0.253)
       function filterIsoWd(rawVal, fs, st) {
-        const s1 = biquadHighPass(rawVal, fs, 0.45, 0.707, st, "hp");
-        return biquadLowPass(s1, fs, 2.0, 0.707, st, "lp");
+        const c = getIso2631Coeffs(fs);
+        const s1 = stepBiquad(rawVal, c.hh, st.hh);
+        const s2 = stepBiquad(s1, c.hl, st.hl);
+        return stepBiquad(s2, c.htWd, st.ht);
       }
 
-      // Non-Uniform / Exact-Timestamp DFT (0.5..20.0 Hz in 0.5 Hz steps) using actual sensor sampling timestamps
-      function computeSpectrumDFT(signal, dtSlice, sampleRateHz) {
-        const N = signal.length;
+      // True One-Sided Power Spectral Density (PSD in (m/s²)²/Hz) on UNWEIGHTED Z acceleration
+      // Accounts for exact window duration T_win = sum(dt) and Hann Equivalent Noise Bandwidth (ENBW = 1.5 * df)
+      function computeSpectrumDFT(unweightedSignal, dtSlice, sampleRateHz) {
+        const N = unweightedSignal.length;
         if (N < 32) return;
         const fs = sampleRateHz || state.sampleRateHz || 50.0;
         const nyquist = fs * 0.5;
         const freqs = state.fftFreqs;
         const numBins = freqs.length;
-        const bins = new Array(numBins).fill(0);
-        let maxMag = -1;
+        const psdBins = new Array(numBins).fill(0);
+        let maxPsd = -1;
         let domFreq = 1.5;
 
-        // Build exact cumulative timestamps t[n] from measured sensor dt intervals
+        // Build exact cumulative timestamps t[n] and total window duration T_win
         const times = new Array(N);
         let accT = 0;
         for (let n = 0; n < N; n++) {
           times[n] = accT;
           accT += (dtSlice && dtSlice[n] > 0) ? dtSlice[n] : (1 / fs);
         }
+        const tWin = Math.max(0.5, accT);
+        const df = 1.0 / tWin;
+        // Hann window coherent gain = 0.5, noise power gain S2/N = 0.375 -> ENBW = 1.5 * df
+        // One-sided PSD(f) = (2 * |X(f)|^2) / (N^2 * 0.375 * df) = (2 * (2*|X(f)|/N)^2) / (1.5 * df) ...
+        // Equivalently: with coherent amplitude A_peak = (4/N)*|X(f)|, mean-square sine power = A_peak^2 / 2,
+        // and divided by Hann ENBW (1.5 * df): PSD(f) = (A_peak^2 / 2) / (1.5 * df) = (A_peak^2) / (3.0 * df)
+        const enbw = 1.5 * df;
 
         // Remove DC mean from window before windowing
         let meanVal = 0;
-        for (let n = 0; n < N; n++) meanVal += signal[n];
+        for (let n = 0; n < N; n++) meanVal += unweightedSignal[n];
         meanVal /= N;
 
         for (let idx = 0; idx < numBins; idx++) {
           const f = freqs[idx];
-          // Guard against aliasing above Nyquist frequency (fs / 2)
           if (f >= nyquist) {
-            bins[idx] = 0;
+            psdBins[idx] = 0;
             continue;
           }
           let re = 0;
           let im = 0;
           const twoPiF = 2 * Math.PI * f;
           for (let n = 0; n < N; n++) {
-            // Hann window to prevent spectral leakage
             const w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (N - 1)));
-            const val = (signal[n] - meanVal) * w;
+            const val = (unweightedSignal[n] - meanVal) * w;
             const phase = twoPiF * times[n];
             re += val * Math.cos(phase);
             im -= val * Math.sin(phase);
           }
-          // Coherent Hann-corrected amplitude (m/s^2)
-          const amp = (2 / N) * Math.sqrt(re * re + im * im) * 2.0;
-          bins[idx] = amp;
-          if (amp > maxMag) {
-            maxMag = amp;
+          const aPeak = (4.0 / N) * Math.sqrt(re * re + im * im);
+          const psd = (0.5 * aPeak * aPeak) / enbw; // True physical PSD in (m/s²)²/Hz
+          psdBins[idx] = psd;
+          if (psd > maxPsd) {
+            maxPsd = psd;
             domFreq = f;
           }
         }
-        state.fftBins = bins;
+        state.fftBins = psdBins;
         state.dominantHz = domFreq;
 
         if (state.recording && state.startDelayRemaining === 0) {
-          let peakMaxMag = -1;
+          let peakMaxPsd = -1;
           let peakDomFreq = state.peakDominantHz || 1.5;
           for (let i = 0; i < numBins; i++) {
-            if (bins[i] > state.peakFftBins[i]) {
-              state.peakFftBins[i] = bins[i];
+            if (psdBins[i] > state.peakFftBins[i]) {
+              state.peakFftBins[i] = psdBins[i];
             }
-            if (state.peakFftBins[i] > peakMaxMag) {
-              peakMaxMag = state.peakFftBins[i];
+            if (state.peakFftBins[i] > peakMaxPsd) {
+              peakMaxPsd = state.peakFftBins[i];
               peakDomFreq = freqs[i];
             }
           }
@@ -782,21 +827,38 @@
         }
       }
 
-      function computeComfortScore(av, vdv) {
+      function computeComfortScore(av, vdv, crestFactor) {
+        // Anchored directly to ISO 2631-1:1997 Annex C.2.2 thresholds:
+        // < 0.315 (Not uncomfortable -> >= 80), 0.315-0.63 (A little -> 65-79),
+        // 0.63-1.0 (Fairly -> 50-64), 1.0-1.6 (Uncomfortable -> 35-49), > 1.6 (Very/Extremely -> 10-34)
         let score = 95;
-        if (av <= 0.25) score = 96 - (av / 0.25) * 10;
-        else if (av <= 0.35) score = 86 - ((av - 0.25) / 0.10) * 8;
-        else if (av <= 0.55) score = 78 - ((av - 0.35) / 0.20) * 14;
-        else score = Math.max(25, 64 - (av - 0.55) * 45);
-        if (vdv > 3.2) score -= Math.min(6, (vdv - 3.2) * 2.0);
+        if (av <= 0.315) {
+          score = 96 - (av / 0.315) * 16; // 80..96
+        } else if (av <= 0.63) {
+          score = 80 - ((av - 0.315) / 0.315) * 15; // 65..80
+        } else if (av <= 1.00) {
+          score = 65 - ((av - 0.63) / 0.37) * 15; // 50..65
+        } else if (av <= 1.60) {
+          score = 50 - ((av - 1.00) / 0.60) * 15; // 35..50
+        } else {
+          score = Math.max(10, 35 - ((av - 1.60) / 0.90) * 20);
+        }
+        // ISO 2631-1 Clause 6.3: When Crest Factor > 9, transient shocks dominate comfort
+        if (crestFactor > 9.0) {
+          score -= Math.min(8, (crestFactor - 9.0) * 1.5);
+        }
         return Math.round(Math.max(10, Math.min(99, score)));
       }
 
+      // Exact ISO 2631-1:1997 Annex C.2.2 Comfort Scale
       function getRatingLabel(av) {
-        if (av < 0.26) return "Not uncomfortable (นุ่มสบาย)";
-        if (av < 0.40) return "A little uncomfortable (สะเทือนเล็กน้อย)";
-        if (av < 0.63) return "Fairly uncomfortable (ค่อนข้างสะเทือน)";
-        return "Uncomfortable (กระแทกแรง)";
+        if (av < 0.315) return "Not uncomfortable (นุ่มสบาย)";
+        if (av < 0.50) return "A little uncomfortable (สะเทือนเล็กน้อย)";
+        if (av < 0.63) return "A little / Fairly uncomfortable";
+        if (av < 0.80) return "Fairly uncomfortable (ค่อนข้างสะเทือน)";
+        if (av < 1.25) return "Uncomfortable (สะเทือนมาก)";
+        if (av <= 2.00) return "Very uncomfortable (สะเทือนรุนแรง)";
+        return "Extremely uncomfortable (กระแทกรุนแรงมาก)";
       }
 
       let frameCounter = 0;
@@ -811,51 +873,280 @@
         return state.sampleRateHz;
       }
 
-      function computeIso2631Metrics(samples) {
-        const n = samples.length;
-        if (n === 0) return { awx: 0, awy: 0, awz: 0, av: 0, vdv: 0, peakZ: 0, totalTimeSec: 0, effFs: state.sampleRateHz };
-
-        let sumSqXDt = 0, sumSqYDt = 0, sumSqZDt = 0;
-        let sumFourthZDt = 0;
-        let totalTimeSec = 0;
-        let peakZ = 0;
-        let used3Axis = false;
-
-        for (let i = 0; i < n; i++) {
-          const s = samples[i];
-          const dt = (s.dt > 0.001 && s.dt < 0.25) ? s.dt : (1 / state.sampleRateHz);
-          const az = s.az;
-          const absZ = Math.abs(az);
-
-          sumSqZDt += az * az * dt;
-          sumFourthZDt += Math.pow(absZ, 4) * dt;
-          totalTimeSec += dt;
-          if (absZ > peakZ) peakZ = absZ;
-
-          if (s.hasXY) {
-            used3Axis = true;
-            sumSqXDt += s.ax * s.ax * dt;
-            sumSqYDt += s.ay * s.ay * dt;
+      // Suspension Damping Regime Analyzer (Underdamped vs Critically Damped vs Overdamped)
+      // Uses dual physics estimators on Unweighted Vertical Acceleration:
+      // 1) Spectral Half-Power (-3 dB) Bandwidth around Body Bounce mode (0.8 - 3.0 Hz): Q = fn / df_3dB, zeta_psd = 1 / (2*Q)
+      // 2) Time-domain transient ring-down Logarithmic Decrement (delta = ln(A1 / A2)) after road bumps/joints
+      function analyzeBodyDamping(unweightedZ, dtSlice, psdBins, freqs, fs) {
+        // --- Method A: Spectral Half-Power (-3 dB) Bandwidth in Body Bounce Band (0.8 - 3.0 Hz) ---
+        let peakPsd = 0;
+        let peakIdx = -1;
+        for (let i = 0; i < freqs.length; i++) {
+          const f = freqs[i];
+          if (f >= 0.8 && f <= 3.0 && psdBins[i] > peakPsd) {
+            peakPsd = psdBins[i];
+            peakIdx = i;
           }
         }
 
-        const T = Math.max(1e-6, totalTimeSec);
-        // ISO 2631-1 Eq. (1): Time-weighted RMS a_w = sqrt( (1/T) * integral(a_w(t)^2 dt) )
-        const awz = Math.sqrt(sumSqZDt / T);
-        const awx = used3Axis ? Math.sqrt(sumSqXDt / T) : 0;
-        const awy = used3Axis ? Math.sqrt(sumSqYDt / T) : 0;
+        let fn = peakIdx >= 0 ? freqs[peakIdx] : 1.5;
+        let zetaPsd = null;
+        let qFactor = null;
 
-        // ISO 2631-1 Section 6.5 / 8.2.2: Vibration Total Value a_v = sqrt( (k_x*a_wx)^2 + (k_y*a_wy)^2 + (k_z*a_wz)^2 )
-        // Seated comfort multiplying factors: k_x = 1.4, k_y = 1.4, k_z = 1.0
-        const av = used3Axis
-          ? Math.sqrt(Math.pow(1.4 * awx, 2) + Math.pow(1.4 * awy, 2) + Math.pow(1.0 * awz, 2))
-          : (awz * 1.4);
+        if (peakIdx >= 0 && peakPsd > 1e-5) {
+          const halfPower = peakPsd * 0.5; // -3 dB level
+          // Interpolate lower -3 dB frequency
+          let fLow = Math.max(0.5, fn - 0.5);
+          for (let i = peakIdx; i > 0; i--) {
+            if (psdBins[i - 1] <= halfPower) {
+              const p1 = psdBins[i - 1], p2 = psdBins[i];
+              const frac = (p2 > p1) ? (halfPower - p1) / (p2 - p1) : 0.5;
+              fLow = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+              break;
+            }
+          }
+          // Interpolate upper -3 dB frequency
+          let fHigh = Math.min(3.5, fn + 0.5);
+          for (let i = peakIdx; i < freqs.length - 1; i++) {
+            if (psdBins[i + 1] <= halfPower) {
+              const p1 = psdBins[i], p2 = psdBins[i + 1];
+              const frac = (p1 > p2) ? (p1 - halfPower) / (p1 - p2) : 0.5;
+              fHigh = freqs[i] + frac * (freqs[i + 1] - freqs[i]);
+              break;
+            }
+          }
+          const bw = Math.max(0.15, fHigh - fLow);
+          qFactor = fn / bw;
+          zetaPsd = Math.min(1.8, Math.max(0.08, 1.0 / (2.0 * qFactor)));
+        }
 
-        // ISO 2631-1 Eq. (2): Vibration Dose Value VDV = ( integral(a_wz(t)^4 dt) )^(1/4)
-        const vdv = Math.pow(sumFourthZDt, 0.25);
-        const effFs = n / T;
+        // --- Method B: Time-Domain Ring-Down Logarithmic Decrement (Body-band 0.7 - 3.2 Hz) ---
+        // Simple zero-phase-style 1-pole band isolation on recent unweightedZ to track suspension bounce peaks
+        let zetaDecay = null;
+        let decayRatio = null;
+        if (unweightedZ && unweightedZ.length >= 40) {
+          const N = unweightedZ.length;
+          const lp = new Array(N).fill(0);
+          const bp = new Array(N).fill(0);
+          const dtNom = 1.0 / (fs || 50.0);
+          const aLp = dtNom / (dtNom + 1.0 / (2 * Math.PI * 3.2));
+          const aHp = (1.0 / (2 * Math.PI * 0.6)) / (dtNom + 1.0 / (2 * Math.PI * 0.6));
+          let yLp = unweightedZ[0];
+          let yHp = 0;
+          let prevLp = yLp;
+          for (let n = 0; n < N; n++) {
+            yLp = yLp + aLp * (unweightedZ[n] - yLp);
+            lp[n] = yLp;
+            yHp = aHp * (yHp + lp[n] - prevLp);
+            prevLp = lp[n];
+            bp[n] = yHp;
+          }
 
-        return { awx: awx, awy: awy, awz: awz, av: av, vdv: vdv, peakZ: peakZ, totalTimeSec: T, effFs: effFs };
+          // Find local extrema (peaks & troughs) in body-band signal
+          const extrema = [];
+          for (let n = 2; n < N - 2; n++) {
+            const v = bp[n];
+            if (Math.abs(v) > 0.08 &&
+                ((v >= bp[n - 1] && v > bp[n + 1]) || (v <= bp[n - 1] && v < bp[n + 1]))) {
+              extrema.push({ idx: n, absVal: Math.abs(v), sign: Math.sign(v) });
+            }
+          }
+
+          // Look for strongest initial shock peak followed by subsequent opposite/same-cycle decay
+          let maxExIdx = -1;
+          let maxExVal = 0;
+          for (let k = 0; k < extrema.length - 1; k++) {
+            if (extrema[k].absVal > maxExVal) {
+              maxExVal = extrema[k].absVal;
+              maxExIdx = k;
+            }
+          }
+
+          if (maxExIdx >= 0 && maxExIdx + 1 < extrema.length) {
+            const e1 = extrema[maxExIdx];
+            const e2 = extrema[maxExIdx + 1]; // Half-cycle later (0.5 * Td)
+            const dtHalf = Math.max(0.12, (e2.idx - e1.idx) * dtNom);
+            if (dtHalf >= 0.14 && dtHalf <= 0.75) {
+              const ratioHalf = Math.min(0.98, Math.max(0.01, e2.absVal / e1.absVal));
+              // For half-cycle decay: A_half / A_0 = exp(-pi * zeta / sqrt(1 - zeta^2))
+              const lnR = -Math.log(ratioHalf);
+              const zEst = lnR / Math.sqrt(Math.PI * Math.PI + lnR * lnR);
+              zetaDecay = Math.min(1.6, Math.max(0.05, zEst));
+              // Full-cycle decay ratio A2 / A1 = (A_half / A0)^2
+              decayRatio = ratioHalf * ratioHalf;
+            }
+          }
+        }
+
+        // Fuse Spectral & Time-Domain Damping Ratio Estimates
+        let zeta = 0.75;
+        if (zetaPsd !== null && zetaDecay !== null) {
+          zeta = 0.55 * zetaPsd + 0.45 * zetaDecay;
+        } else if (zetaPsd !== null) {
+          zeta = zetaPsd;
+        } else if (zetaDecay !== null) {
+          zeta = zetaDecay;
+        }
+
+        const effectiveQ = 1.0 / (2.0 * Math.max(0.05, zeta));
+        const effectiveDecay = decayRatio !== null
+          ? decayRatio
+          : (zeta < 1.0 ? Math.exp((-2 * Math.PI * zeta) / Math.sqrt(1 - zeta * zeta)) : 0.0);
+
+        let regime = "CRITICALLY DAMPED";
+        let regimeTh = "Critically Damped (หน่วงเหมาะสมพอดี)";
+        let color = "#059669";
+        let bg = "#d1fae5";
+        let advice = "โช้คคุมการยุบ-ยืดของตัวถังได้นิ่งใน 1 จังหวะ ไม่เด้งแถมและไม่กระด้าง ค่าคลิก Tein ปัจจุบันเหมาะสมกับสปริงแล้ว";
+
+        if (zeta < 0.65) {
+          regime = "UNDERDAMPED";
+          regimeTh = "Underdamped (หน่วงน้อย / เด้งแถม)";
+          color = "#d97706";
+          bg = "#fef3c7";
+          const clicksAdd = zeta < 0.45 ? "2–3 คลิก" : "1–2 คลิก";
+          advice = "ตัวถังมีการยุบ-ยืดซ้ำหลายจังหวะหลังผ่านเนิน/รอยต่อ (Overshoot) แนะนำปรับโช้ค Tein เพิ่มความหนืด (หมุนไปทางแข็งขึ้น +" + clicksAdd + ")";
+        } else if (zeta > 1.05) {
+          regime = "OVERDAMPED";
+          regimeTh = "Overdamped (หน่วงเกิน / แข็งกระด้าง)";
+          color = "#dc2626";
+          bg = "#fee2e2";
+          const clicksSub = zeta > 1.30 ? "2–3 คลิก" : "1–2 คลิก";
+          advice = "โช้คหนืดต้านการคืนตัวมากเกินไป ทำให้ช่วงล่างยุบค้าง (Packing) และส่งแรงสะเทือนเข้าเบาะ แนะนำคลายโช้ค Tein (หมุนไปทางนุ่มลง -" + clicksSub + ")";
+        }
+
+        return {
+          zeta: zeta,
+          qFactor: effectiveQ,
+          decayRatio: effectiveDecay,
+          fn: fn,
+          regime: regime,
+          regimeTh: regimeTh,
+          color: color,
+          bg: bg,
+          advice: advice
+        };
+      }
+
+      function updateDampingUI(d) {
+        if (!d) return;
+        const panel = document.getElementById("damping-panel");
+        const badge = document.getElementById("val-damping-badge");
+        const metrics = document.getElementById("val-damping-metrics");
+        const advice = document.getElementById("val-damping-advice");
+        if (!panel || !badge || !metrics || !advice) return;
+
+        panel.style.borderLeftColor = d.color;
+        badge.style.background = d.bg;
+        badge.style.color = d.color;
+        badge.textContent = d.regimeTh;
+
+        metrics.textContent =
+          "Damping Ratio (ζ): " + d.zeta.toFixed(2) +
+          " | Q-Factor: " + d.qFactor.toFixed(2) +
+          " | Decay Ratio (A₂/A₁): " + (d.decayRatio * 100).toFixed(1) + "%" +
+          " | Body fn: " + d.fn.toFixed(2) + " Hz";
+        advice.textContent = "คำแนะนำ: " + d.advice;
+      }
+
+      function createFreshRecStats() {
+        return {
+          count: 0,
+          totalTimeSec: 0,
+          sumSqXDt: 0,
+          sumSqYDt: 0,
+          sumSqZDt: 0,
+          sumFourthZDt: 0,
+          peakZ: 0,
+          maxGps: null,
+          used3Axis: false,
+          // Sliding 1.0-second window for ISO 2631-1 Clause 6.3.2 MTVV (tau = 1s running RMS)
+          win1s: [],
+          win1sTime: 0,
+          win1sSqZDt: 0,
+          mtvv: 0,
+          // Running Damping Ratio accumulators across the recorded drive
+          zetaSum: 0,
+          zetaCount: 0,
+          fnSum: 0,
+          lastDamping: null
+        };
+      }
+
+      // O(1) Incremental Update per Sample (avoids O(N^2) lag during long drives)
+      function pushIncrementalSample(st, ax, ay, az, hasXY, dt, lat, lon) {
+        const absZ = Math.abs(az);
+        const sqZDt = az * az * dt;
+
+        st.count += 1;
+        st.totalTimeSec += dt;
+        st.sumSqZDt += sqZDt;
+        st.sumFourthZDt += Math.pow(absZ, 4) * dt;
+
+        if (hasXY) {
+          st.used3Axis = true;
+          st.sumSqXDt += ax * ax * dt;
+          st.sumSqYDt += ay * ay * dt;
+        }
+
+        if (absZ > st.peakZ) {
+          st.peakZ = absZ;
+          if (lat !== null && lon !== null) {
+            st.maxGps = lat.toFixed(5) + ", " + lon.toFixed(5);
+          }
+        }
+
+        // 1.0-second running RMS window for MTVV (ISO 2631-1 Eq. 4)
+        st.win1s.push({ sqZDt: sqZDt, dt: dt });
+        st.win1sTime += dt;
+        st.win1sSqZDt += sqZDt;
+        while (st.win1s.length > 1 && st.win1sTime - st.win1s[0].dt >= 1.0) {
+          const old = st.win1s.shift();
+          st.win1sTime -= old.dt;
+          st.win1sSqZDt -= old.sqZDt;
+        }
+        if (st.win1sTime >= 0.5) {
+          const rms1s = Math.sqrt(Math.max(0, st.win1sSqZDt) / st.win1sTime);
+          if (rms1s > st.mtvv) st.mtvv = rms1s;
+        }
+      }
+
+      function finalizeRecStats(st) {
+        if (!st || st.count === 0) {
+          return { awx: 0, awy: 0, awz: 0, av: 0, vdv: 0, peakZ: 0, crestFactor: 0, mtvv: 0, totalTimeSec: 0, effFs: state.sampleRateHz, maxGps: null };
+        }
+        const T = Math.max(1e-6, st.totalTimeSec);
+        // ISO 2631-1 Eq. (1): Time-weighted RMS
+        const awz = Math.sqrt(st.sumSqZDt / T);
+        const awx = st.used3Axis ? Math.sqrt(st.sumSqXDt / T) : 0;
+        const awy = st.used3Axis ? Math.sqrt(st.sumSqYDt / T) : 0;
+
+        // ISO 2631-1 Clause 8.2.2 (Comfort on seat surface): k_x = 1.0, k_y = 1.0, k_z = 1.0
+        const av = st.used3Axis
+          ? Math.sqrt(awx * awx + awy * awy + awz * awz)
+          : awz;
+
+        // ISO 2631-1 Eq. (2): VDV = ( integral(a_wz(t)^4 dt) )^(1/4)
+        const vdv = Math.pow(st.sumFourthZDt, 0.25);
+
+        // ISO 2631-1 Clause 6.2.2: Crest Factor CF = max(|a_wz(t)|) / a_wz
+        const crestFactor = awz > 1e-6 ? (st.peakZ / awz) : 0;
+        const mtvv = Math.max(st.mtvv, awz);
+        const effFs = st.count / T;
+
+        return {
+          awx: awx,
+          awy: awy,
+          awz: awz,
+          av: av,
+          vdv: vdv,
+          peakZ: st.peakZ,
+          crestFactor: crestFactor,
+          mtvv: mtvv,
+          totalTimeSec: T,
+          effFs: effFs,
+          maxGps: st.maxGps
+        };
       }
 
       function handleAccelSample(rawZ, dt, rawX, rawY) {
@@ -871,47 +1162,57 @@
         const ax = hasXY ? filterIsoWd(rawX - state.calOffset.x, fs, state.filtX) : 0;
         const ay = hasXY ? filterIsoWd(rawY - state.calOffset.y, fs, state.filtY) : 0;
 
+        state.rawZHistory.push(correctedZ);
         state.zHistory.push(az);
         state.dtRing.push(validDt);
         if (state.zHistory.length > 256) {
+          state.rawZHistory.shift();
           state.zHistory.shift();
           state.dtRing.shift();
         }
 
-        if (state.recording && state.startDelayRemaining === 0) {
-          state.samples.push({
-            ax: ax,
-            ay: ay,
-            az: az,
-            hasXY: hasXY,
-            dt: validDt,
-            lat: state.lastGps ? state.lastGps.lat : null,
-            lon: state.lastGps ? state.lastGps.lon : null
-          });
-          updateLiveMetrics();
+        if (state.recording && state.startDelayRemaining === 0 && state.recStats) {
+          const lat = state.lastGps ? state.lastGps.lat : null;
+          const lon = state.lastGps ? state.lastGps.lon : null;
+          pushIncrementalSample(state.recStats, ax, ay, az, hasXY, validDt, lat, lon);
+          state.samples.push({ az: az }); // lightweight reference for GPS segment peak lookup
+          if (state.recStats.count % 5 === 0) {
+            updateLiveMetrics();
+          }
         }
 
         frameCounter++;
         if (frameCounter % 6 === 0) {
-          // Use ~4-second adaptive window based on actual measured fs so 0.5 Hz low frequencies resolve cleanly
-          const winSamples = Math.min(state.zHistory.length, Math.max(64, Math.round(fs * 4.0)));
-          computeSpectrumDFT(state.zHistory.slice(-winSamples), state.dtRing.slice(-winSamples), fs);
+          // Compute PSD on UNWEIGHTED Z signal so body bounce (1-2 Hz) and wheel hop (10-15 Hz) aren't distorted by Wk
+          const winSamples = Math.min(state.rawZHistory.length, Math.max(64, Math.round(fs * 4.0)));
+          const rawSlice = state.rawZHistory.slice(-winSamples);
+          const dtSlice = state.dtRing.slice(-winSamples);
+          computeSpectrumDFT(rawSlice, dtSlice, fs);
+          const dampInfo = analyzeBodyDamping(rawSlice, dtSlice, state.fftBins, state.fftFreqs, fs);
+          updateDampingUI(dampInfo);
+          if (state.recording && state.startDelayRemaining === 0 && state.recStats) {
+            state.recStats.zetaSum += dampInfo.zeta;
+            state.recStats.fnSum += dampInfo.fn;
+            state.recStats.zetaCount += 1;
+            state.recStats.lastDamping = dampInfo;
+          }
           drawFFTChart();
         }
         drawZChart();
       }
 
       function updateLiveMetrics() {
-        if (state.samples.length === 0) return;
-        const m = computeIso2631Metrics(state.samples);
-        const score = computeComfortScore(m.av, m.vdv);
+        if (!state.recStats || state.recStats.count === 0) return;
+        const m = finalizeRecStats(state.recStats);
+        const score = computeComfortScore(m.av, m.vdv, m.crestFactor);
+        const cfWarn = m.crestFactor > 9.0 ? " [CF=" + m.crestFactor.toFixed(1) + ">9!]" : "";
 
         document.getElementById("val-score").textContent = score;
-        document.getElementById("val-rating").textContent = getRatingLabel(m.av) + " • fs=" + m.effFs.toFixed(1) + "Hz";
+        document.getElementById("val-rating").textContent = getRatingLabel(m.av) + " • fs=" + m.effFs.toFixed(1) + "Hz" + cfWarn;
         document.getElementById("val-av").textContent = m.av.toFixed(3);
         document.getElementById("val-awz").textContent = m.awz.toFixed(3);
         document.getElementById("val-vdv").textContent = m.vdv.toFixed(2);
-        document.getElementById("val-peak").textContent = "Peak: " + m.peakZ.toFixed(2) + " m/s²";
+        document.getElementById("val-peak").textContent = "Peak: " + m.peakZ.toFixed(2) + " | MTVV: " + m.mtvv.toFixed(2) + " (CF " + m.crestFactor.toFixed(1) + ")";
       }
 
       // 1. Connect Mobile Motion Sensor
@@ -1185,6 +1486,7 @@
         }
         state.recording = true;
         state.startDelayRemaining = 1;
+        state.recStats = createFreshRecStats();
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
@@ -1223,26 +1525,18 @@
         document.getElementById("btn-start").disabled = false;
         document.getElementById("btn-stop").disabled = true;
 
-        const n = state.samples.length;
-        if (n === 0) return;
+        if (!state.recStats || state.recStats.count === 0) return;
 
-        let maxGps = null, peakScan = 0;
-        for (let i = 0; i < n; i++) {
-          const s = state.samples[i];
-          const a = Math.abs(s.az);
-          if (a > peakScan) {
-            peakScan = a;
-            if (s.lat !== null) maxGps = s.lat.toFixed(5) + ", " + s.lon.toFixed(5);
-          }
-        }
-
-        const m = computeIso2631Metrics(state.samples);
+        const m = finalizeRecStats(state.recStats);
         const awz = m.awz;
         const av = m.av;
         const vdv = m.vdv;
         const peakZ = m.peakZ;
+        const crestFactor = m.crestFactor;
+        const mtvv = m.mtvv;
         const effFs = m.effFs;
-        const score = computeComfortScore(av, vdv);
+        const maxGps = m.maxGps;
+        const score = computeComfortScore(av, vdv, crestFactor);
 
         const routeName = document.getElementById("cfg-route").value || "ไม่ระบุเส้นทาง";
         const fClick = document.getElementById("cfg-front-click").value;
@@ -1266,6 +1560,40 @@
           ? (state.gpsMovingSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsMovingSpeedSamplesKmh.length)
           : avgSpeed;
 
+        // Compute overall run damping regime using Peak-Hold PSD + run-averaged zeta
+        const finalWin = Math.min(state.rawZHistory.length, Math.max(64, Math.round(effFs * 4.0)));
+        const runDamp = analyzeBodyDamping(
+          state.rawZHistory.slice(-finalWin),
+          state.dtRing.slice(-finalWin),
+          state.peakFftBins,
+          state.fftFreqs,
+          effFs
+        );
+        if (state.recStats.zetaCount > 0) {
+          const avgZeta = state.recStats.zetaSum / state.recStats.zetaCount;
+          const fusedZeta = 0.5 * runDamp.zeta + 0.5 * avgZeta;
+          runDamp.zeta = fusedZeta;
+          runDamp.qFactor = 1.0 / (2.0 * Math.max(0.05, fusedZeta));
+          runDamp.decayRatio = fusedZeta < 1.0 ? Math.exp((-2 * Math.PI * fusedZeta) / Math.sqrt(1 - fusedZeta * fusedZeta)) : 0.0;
+          if (fusedZeta < 0.65) {
+            runDamp.regime = "UNDERDAMPED";
+            runDamp.regimeTh = "Underdamped (หน่วงน้อย)";
+            runDamp.color = "#d97706";
+            runDamp.bg = "#fef3c7";
+          } else if (fusedZeta > 1.05) {
+            runDamp.regime = "OVERDAMPED";
+            runDamp.regimeTh = "Overdamped (หน่วงเกิน)";
+            runDamp.color = "#dc2626";
+            runDamp.bg = "#fee2e2";
+          } else {
+            runDamp.regime = "CRITICALLY DAMPED";
+            runDamp.regimeTh = "Critically Damped (เหมาะสม)";
+            runDamp.color = "#059669";
+            runDamp.bg = "#d1fae5";
+          }
+        }
+        updateDampingUI(runDamp);
+
         const entry = {
           id: state.logs.length + 1,
           route: routeName,
@@ -1275,10 +1603,12 @@
           av: parseFloat(av.toFixed(3)),
           awz: awz.toFixed(3),
           vdv: vdv.toFixed(2),
+          dampingSummary: runDamp.regime + " (ζ=" + runDamp.zeta.toFixed(2) + ", Q=" + runDamp.qFactor.toFixed(2) + ")",
+          dampingColor: runDamp.color,
           domHz: state.peakDominantHz + " Hz (fs " + effFs.toFixed(1) + " Hz)",
           peakFftSnapshot: state.peakFftBins.slice(),
           peakDomHz: state.peakDominantHz,
-          peakInfo: peakZ.toFixed(2) + " m/s²" + (maxGps ? " @ " + maxGps : ""),
+          peakInfo: "CF:" + crestFactor.toFixed(1) + (crestFactor > 9 ? " (>9!)" : "") + " | MTVV:" + mtvv.toFixed(2) + " | Peak:" + peakZ.toFixed(2) + " m/s²" + (maxGps ? " @ " + maxGps : ""),
           // Save snapshot of GPS points & FFT bins for this run
           gpsSnapshot: state.gpsPoints.slice(),
           fftSnapshot: state.fftBins.slice(),
@@ -1287,7 +1617,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v9_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v11_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1301,14 +1631,16 @@
           return;
         }
         tbody.innerHTML = state.logs.map(function (row) {
+          const dampText = row.dampingSummary || "-";
+          const dampStyle = row.dampingColor ? ("color:" + row.dampingColor + "; font-weight:800;") : "font-weight:700;";
           return "<tr>" +
             "<td><strong>#" + row.id + "</strong></td>" +
             "<td style='text-align:left;'><strong>" + row.route + "</strong><br><small>" + row.setup + "</small></td>" +
             "<td>" + row.distSpeed + "</td>" +
             "<td><strong>" + row.score + "</strong></td>" +
             "<td>" + Number(row.av).toFixed(3) + "</td>" +
-            "<td>" + row.awz + "</td>" +
-            "<td>" + row.vdv + "</td>" +
+            "<td>" + row.awz + " / " + row.vdv + "</td>" +
+            "<td><span style='" + dampStyle + "'>" + dampText + "</span></td>" +
             "<td><strong>" + (row.domHz || "-") + "</strong> | " + row.peakInfo + "</td>" +
           "</tr>";
         }).join("");
@@ -1317,7 +1649,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v9_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v11_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
@@ -1392,12 +1724,10 @@
           return padL + ((Math.log10(clamped) - logFMin) / (logFMax - logFMin)) * plotW;
         }
 
-        // Logarithmic scale for PSD amplitude: dB re 1e-4 (m/s^2)^2/Hz mapped from -20 dB to +40 dB
-        // PSD ~ a^2 / df (df = 0.5 Hz)
+        // True physical PSD ((m/s²)²/Hz) mapped to dB re 1e-4 (m/s²)²/Hz (-20 dB to +40 dB)
         const dbMin = -20;
         const dbMax = 40;
-        function ampToY(amp) {
-          const psd = (amp * amp) / 0.5;
+        function psdToY(psd) {
           const db = 10 * Math.log10(Math.max(1e-6, psd / 1e-4));
           const norm = Math.max(0, Math.min(1, (db - dbMin) / (dbMax - dbMin)));
           return padT + plotH - norm * plotH;
@@ -1465,14 +1795,14 @@
         for (let i = 0; i < freqs.length; i++) {
           const f = freqs[i];
           const val = displayBins[i] || 0;
-          if (val <= 0.0005) continue;
+          if (val <= 1e-6) continue;
 
           const xCenter = freqToX(f);
           const xPrev = i > 0 ? freqToX((freqs[i - 1] + f) / 2) : padL;
           const xNext = i < freqs.length - 1 ? freqToX((f + freqs[i + 1]) / 2) : (w - padR);
           const barW = Math.max(2.5, (xNext - xPrev) * 0.78);
           const xLeft = xCenter - barW / 2;
-          const yTop = ampToY(val);
+          const yTop = psdToY(val);
           const barH = Math.max(1.5, baseY - yTop);
 
           if (f <= 2.5) ctx.fillStyle = "#1d4ed8";       // Body bounce (ISO Wk peak ~1-2.5 Hz)
@@ -1489,7 +1819,7 @@
         ctx.fillStyle = "#000000";
         ctx.font = "bold 9.5px sans-serif";
         ctx.fillText(
-          modeTag + " | Log-X (0.5–20Hz) & Log PSD (dB) | Peak: " + Number(displayHz).toFixed(1) + " Hz",
+          modeTag + " | Unweighted PSD ((m/s²)²/Hz, dB) | Peak: " + Number(displayHz).toFixed(1) + " Hz",
           padL,
           11
         );
@@ -1767,7 +2097,7 @@
       });
 
       // Initial render
-      computeSpectrumDFT(state.zHistory.slice(-200), state.dtRing.slice(-200), state.sampleRateHz);
+      computeSpectrumDFT(state.rawZHistory.slice(-200), state.dtRing.slice(-200), state.sampleRateHz);
       renderAllVisuals();
     })();
   </script>
