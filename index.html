@@ -327,6 +327,17 @@
       }
       .pdf-chart-card, table.data-table tr { break-inside: avoid; }
     }
+    .pdf-report-sheet table.data-table {
+      table-layout: fixed;
+      width: 100%;
+      font-size: 10px;
+    }
+    .pdf-report-sheet table.data-table th,
+    .pdf-report-sheet table.data-table td {
+      padding: 4px 3px;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
   </style>
 </head>
 <body>
@@ -589,12 +600,15 @@
         gpsPoints: [],
         lastGps: null,
         totalDistKm: 0,
+        recStartTimeMs: null,
+        gpsSpeedSamplesKmh: [],
+        gpsMovingSpeedSamplesKmh: [],
         samples: [],
         logs: []
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v6_logs");
+        const saved = localStorage.getItem("ridelog_v7_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
@@ -807,26 +821,46 @@
         const lat = pos.coords.latitude;
         const lon = pos.coords.longitude;
         const acc = Math.round(pos.coords.accuracy || 0);
-        const speedKmh = pos.coords.speed ? (pos.coords.speed * 3.6) : 0;
+        const tsMs = pos.timestamp || Date.now();
+
+        let speedKmh = null;
+        if (typeof pos.coords.speed === "number" && !isNaN(pos.coords.speed) && pos.coords.speed >= 0) {
+          speedKmh = pos.coords.speed * 3.6;
+        }
+
+        let segDistKm = 0;
+        if (state.lastGps && typeof state.lastGps.lat === "number") {
+          segDistKm = haversineKm(state.lastGps.lat, state.lastGps.lon, lat, lon);
+          const dtSec = Math.max(0.1, (tsMs - (state.lastGps.tsMs || tsMs)) / 1000);
+          if (speedKmh === null && dtSec <= 30 && segDistKm < 0.5) {
+            const calcKmh = (segDistKm / dtSec) * 3600;
+            // Filter out tiny GPS jitter (< 1.2 km/h when stationary)
+            speedKmh = calcKmh >= 1.2 ? calcKmh : 0;
+          }
+        }
+        if (speedKmh === null) speedKmh = 0;
 
         state.gpsActive = true;
         setStatus(
           "gps",
           "ok",
-          "ล็อกพิกัดสำเร็จ: " + lat.toFixed(5) + ", " + lon.toFixed(5) + " (±" + acc + "m)",
-          "GPS: ล็อกแล้ว (±" + acc + "m)"
+          "ล็อกพิกัดสำเร็จ: " + lat.toFixed(5) + ", " + lon.toFixed(5) + " (±" + acc + "m) | " + speedKmh.toFixed(1) + " km/h",
+          "GPS: " + speedKmh.toFixed(0) + " km/h (±" + acc + "m)"
         );
 
         if (state.recording) {
-          if (state.lastGps) {
-            const d = haversineKm(state.lastGps.lat, state.lastGps.lon, lat, lon);
-            if (d > 0.002 && d < 0.5) state.totalDistKm += d;
+          if (segDistKm > 0.001 && segDistKm < 0.5) {
+            state.totalDistKm += segDistKm;
+          }
+          state.gpsSpeedSamplesKmh.push(speedKmh);
+          if (speedKmh > 1.5) {
+            state.gpsMovingSpeedSamplesKmh.push(speedKmh);
           }
           const curZ = state.samples.length ? Math.abs(state.samples[state.samples.length - 1].az) : 0;
-          state.gpsPoints.push({ lat: lat, lon: lon, az: curZ, speed: speedKmh });
+          state.gpsPoints.push({ lat: lat, lon: lon, az: curZ, speed: speedKmh, tsMs: tsMs });
           drawMapChart();
         }
-        state.lastGps = { lat: lat, lon: lon, speed: speedKmh };
+        state.lastGps = { lat: lat, lon: lon, speed: speedKmh, tsMs: tsMs };
       }
 
       function onGpsError(err) {
@@ -936,6 +970,9 @@
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
+        state.recStartTimeMs = Date.now();
+        state.gpsSpeedSamplesKmh = [];
+        state.gpsMovingSpeedSamplesKmh = [];
         state.peakFftBins = new Array(state.fftFreqs.length).fill(0);
         state.peakDominantHz = 1.5;
         drawFFTChart();
@@ -978,15 +1015,27 @@
         const tire = document.getElementById("cfg-tire").value;
         const spring = document.getElementById("cfg-spring").value;
 
-        const avgSpeed = state.gpsPoints.length > 0
-          ? (state.gpsPoints.reduce((acc, p) => acc + (p.speed || 0), 0) / state.gpsPoints.length)
-          : 0;
+        const elapsedSec = state.recStartTimeMs ? Math.max(1, (Date.now() - state.recStartTimeMs) / 1000) : 0;
+        const elapsedHours = elapsedSec / 3600;
+        let avgSpeed = 0;
+        if (state.totalDistKm > 0.005 && elapsedHours > 0) {
+          avgSpeed = state.totalDistKm / elapsedHours;
+          // Sanity cap against GPS jump anomalies (> 180 km/h)
+          if (avgSpeed > 180 && state.gpsSpeedSamplesKmh.length > 0) {
+            avgSpeed = state.gpsSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsSpeedSamplesKmh.length;
+          }
+        } else if (state.gpsSpeedSamplesKmh.length > 0) {
+          avgSpeed = state.gpsSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsSpeedSamplesKmh.length;
+        }
+        const movingAvgSpeed = state.gpsMovingSpeedSamplesKmh.length > 0
+          ? (state.gpsMovingSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsMovingSpeedSamplesKmh.length)
+          : avgSpeed;
 
         const entry = {
           id: state.logs.length + 1,
           route: routeName,
           setup: "โช้ค F:" + fClick + " / R:" + rClick + " | " + tire + " | " + spring,
-          distSpeed: state.totalDistKm.toFixed(2) + " km / " + avgSpeed.toFixed(1) + " km/h",
+          distSpeed: state.totalDistKm.toFixed(2) + " km / Avg " + avgSpeed.toFixed(1) + " km/h (Move " + movingAvgSpeed.toFixed(1) + ")",
           score: score,
           av: parseFloat(av.toFixed(3)),
           awz: awz.toFixed(3),
@@ -1003,7 +1052,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v6_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v7_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1033,7 +1082,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v6_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v7_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
