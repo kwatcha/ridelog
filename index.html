@@ -585,6 +585,8 @@
         demoActive: false,
         gpsActive: false,
         recording: false,
+        startDelayTimer: null,
+        startDelayRemaining: 0,
         demoTimer: null,
         gpsWatchId: null,
         gravity: { x: 0, y: 0, z: 9.80665 },
@@ -608,7 +610,7 @@
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v7_logs");
+        const saved = localStorage.getItem("ridelog_v8_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
@@ -660,7 +662,7 @@
         state.fftBins = bins;
         state.dominantHz = domFreq;
 
-        if (state.recording) {
+        if (state.recording && state.startDelayRemaining === 0) {
           let peakMaxMag = -1;
           let peakDomFreq = state.peakDominantHz || 1.5;
           for (let i = 0; i < numBins; i++) {
@@ -702,7 +704,7 @@
         state.zHistory.push(az);
         if (state.zHistory.length > 180) state.zHistory.shift();
 
-        if (state.recording) {
+        if (state.recording && state.startDelayRemaining === 0) {
           state.samples.push({
             az: az,
             dt: dt || 0.03,
@@ -848,7 +850,7 @@
           "GPS: " + speedKmh.toFixed(0) + " km/h (±" + acc + "m)"
         );
 
-        if (state.recording) {
+        if (state.recording && state.startDelayRemaining === 0) {
           if (segDistKm > 0.001 && segDistKm < 0.5) {
             state.totalDistKm += segDistKm;
           }
@@ -951,8 +953,10 @@
             const lat = baseLat + step * 0.000022;
             const lon = baseLon + Math.sin(step * 0.025) * 0.00055 + step * 0.000016;
             state.lastGps = { lat: lat, lon: lon, speed: 28 };
-            if (state.recording) {
+            if (state.recording && state.startDelayRemaining === 0) {
               state.totalDistKm += 0.0022;
+              state.gpsSpeedSamplesKmh.push(28);
+              state.gpsMovingSpeedSamplesKmh.push(28);
               const curZ = state.samples.length ? Math.abs(state.samples[state.samples.length - 1].az) : 0;
               state.gpsPoints.push({ lat: lat, lon: lon, az: curZ, speed: 28 });
               drawMapChart();
@@ -961,30 +965,56 @@
         }, 30);
       });
 
-      // Start & Stop Recording
+      function clearStartDelayTimer() {
+        if (state.startDelayTimer) {
+          clearTimeout(state.startDelayTimer);
+          state.startDelayTimer = null;
+        }
+        state.startDelayRemaining = 0;
+      }
+
+      // Start & Stop Recording (1.0s settling delay after button press)
       document.getElementById("btn-start").addEventListener("click", function () {
+        clearStartDelayTimer();
         if (!state.sensorActive && !state.demoActive) {
           document.getElementById("btn-demo").click();
         }
         state.recording = true;
+        state.startDelayRemaining = 1;
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
-        state.recStartTimeMs = Date.now();
+        state.recStartTimeMs = null;
         state.gpsSpeedSamplesKmh = [];
         state.gpsMovingSpeedSamplesKmh = [];
         state.peakFftBins = new Array(state.fftFreqs.length).fill(0);
         state.peakDominantHz = 1.5;
         drawFFTChart();
-        if (state.lastGps) {
-          state.gpsPoints.push({ lat: state.lastGps.lat, lon: state.lastGps.lon, az: 0, speed: state.lastGps.speed || 0 });
-        }
+
         document.getElementById("btn-start").disabled = true;
         document.getElementById("btn-stop").disabled = false;
-        document.getElementById("val-rating").textContent = "กำลังบันทึกข้อมูล...";
+        document.getElementById("val-rating").textContent = "รอ 1.0 วิ กันแรงสั่นจากการกดปุ่ม...";
+
+        state.startDelayTimer = setTimeout(function () {
+          state.startDelayTimer = null;
+          state.startDelayRemaining = 0;
+          if (!state.recording) return;
+          state.recStartTimeMs = Date.now();
+          if (state.lastGps) {
+            state.gpsPoints.push({
+              lat: state.lastGps.lat,
+              lon: state.lastGps.lon,
+              az: 0,
+              speed: state.lastGps.speed || 0,
+              tsMs: state.recStartTimeMs
+            });
+          }
+          document.getElementById("val-rating").textContent = "กำลังบันทึกข้อมูล...";
+        }, 1000);
       });
 
       document.getElementById("btn-stop").addEventListener("click", function () {
+        clearStartDelayTimer();
         state.recording = false;
         document.getElementById("btn-start").disabled = false;
         document.getElementById("btn-stop").disabled = true;
@@ -1052,7 +1082,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v7_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v8_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1082,7 +1112,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v7_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v8_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
