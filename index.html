@@ -373,18 +373,17 @@
     <!-- Interactive Workspace -->
     <div id="live-workspace">
       <div class="header">
-        <h1>RideLog Z-Telemetry (ISO 2631-1 Analyzer)</h1>
-        <p>Chery V23 4WD Suspension Telemetry • ISO 2631-1:1997 Annex A Wk/Wd • Damping Regime Analysis (Underdamped / Critically Damped / Overdamped)</p>
+        <h1>RideLogZ (ISO 2631-1 Analyzer)</h1>
       </div>
 
       <!-- Step 1: Hardware & Sensor Connection -->
       <div class="card no-print">
         <h2>1. เชื่อมต่อเซ็นเซอร์ &amp; GPS (Hardware Connection)</h2>
         <div class="btn-grid">
-          <button id="btn-sensor" type="button">📡 1. เชื่อมต่อเซ็นเซอร์</button>
-          <button id="btn-gps" type="button" class="btn-blue">📍 2. เชื่อมต่อ GPS</button>
+          <button id="btn-sensor" type="button">📡 1. Sensor</button>
+          <button id="btn-gps" type="button" class="btn-blue">📍 2. GPS</button>
           <button id="btn-cal" type="button" class="btn-amber">⚖️ 3. Calibrate 0g</button>
-          <button id="btn-demo" type="button" class="btn-dark">🧪 เปิดโหมดจำลอง (Demo)</button>
+          <button id="btn-demo" type="button" class="btn-dark">🧪 Demo</button>
         </div>
       </div>
 
@@ -394,26 +393,26 @@
         <div class="form-grid">
           <div class="field">
             <label>ชื่อรอบทดสอบ / เส้นทาง</label>
-            <input type="text" id="cfg-route" value="หาดใหญ่ - ถ.30เมตร - เซ็นทรัล" />
+            <input type="text" id="cfg-route" value="" />
           </div>
           <div class="field">
-            <label>โช้คหน้า Tein (คลิก 0-16)</label>
+            <label>Front Tein (คลิก 0-16)</label>
             <input type="number" id="cfg-front-click" value="6" min="0" max="16" />
           </div>
           <div class="field">
-            <label>โช้คหลัง Tein (คลิก 0-16)</label>
+            <label>Rear Tein (คลิก 0-16)</label>
             <input type="number" id="cfg-rear-click" value="5" min="0" max="16" />
           </div>
           <div class="field">
-            <label>ลมยางหน้า / หลัง (kPa)</label>
-            <input type="text" id="cfg-tire" value="215 / 215 kPa" />
+            <label>Tire pressure F/R (kPa)</label>
+            <input type="text" id="cfg-tire" value="240/240" />
           </div>
           <div class="field">
             <label>สเปกสปริง / หมายเหตุ</label>
-            <input type="text" id="cfg-spring" value="สปริงเดิม OEM (265/60 R18)" />
+            <input type="text" id="cfg-spring" value="OEM (265/60 R18)" />
           </div>
           <div class="field">
-            <label>รูปแบบถนน (โหมดจำลอง)</label>
+            <label>โหมดจำลองรูปแบบถนน</label>
             <select id="cfg-demo-road">
               <option value="city">ถนนลาดยางในเมืองหาดใหญ่ (~84 คะแนน)</option>
               <option value="joint">รอยต่อคอนกรีต 1-2 ซม. เสียงตึก (~74 คะแนน)</option>
@@ -427,8 +426,8 @@
       <div class="card">
         <h2>3. บันทึกข้อมูลการวิ่งแบบเรียลไทม์ (Live ISO 2631-1 Telemetry)</h2>
         <div class="btn-grid no-print">
-          <button id="btn-start" type="button">▶️ เริ่มบันทึก (Start)</button>
-          <button id="btn-stop" type="button" class="btn-red" disabled>⏹️ หยุดและบันทึกผล (Stop &amp; Save)</button>
+          <button id="btn-start" type="button">▶️ Start</button>
+          <button id="btn-stop" type="button" class="btn-red" disabled>⏹️ Stop &amp; Save</button>
         </div>
 
         <div class="metrics-grid">
@@ -462,31 +461,28 @@
           </div>
           <div id="val-damping-metrics" style="font-size:12px; color:#1e293b; font-weight:600; margin-bottom:3px;">
             Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Body fn: -- Hz
-          </div>
-          <div id="val-damping-advice" style="font-size:11.5px; color:#334155;">
-            คำแนะนำการปรับคลิก Tein: บันทึกการวิ่งผ่านพื้นถนนหรือเนินเพื่อวิเคราะห์อัตราส่วนการหน่วง (ζ &lt; 0.65 Underdamped, 0.65–1.05 Critically Damped, &gt; 1.05 Overdamped)
-          </div>
+          </div>          
         </div>
 
         <!-- 4 Full-Detail Engineering Charts (Restored from v1 + GPS Map) -->
         <div class="canvas-row">
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📈 1. กราฟความเร่งแนวแกน Z (Filtered Acceleration m/s²)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📈 1. Filtered Acceleration Z m/s²</div>
             <canvas id="chart-z" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. สเปกตรัมความหนาแน่นพลังงานช่วงล่าง Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. Spectrum Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
             <canvas id="chart-fft" width="440" height="210"></canvas>
           </div>
         </div>
 
         <div class="canvas-row">
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📉 3. กราฟเปรียบเทียบผลแต่ละรอบ (Multi-Run Score &amp; a_v)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📉 3. Multi-Run Score &amp; a_v</div>
             <canvas id="chart-compare" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">🗺️ 4. แผนที่เส้นทาง GPS (Ride Comfort Map)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">🗺️ 4. Map</div>
             <canvas id="chart-map" width="440" height="210"></canvas>
             <div class="legend-bar">
               <span class="legend-item"><span class="dot-swatch" style="background:#059669;"></span>นุ่ม (&lt;0.35 m/s²)</span>
@@ -501,10 +497,10 @@
 
       <!-- Step 4: Comparison Table & PDF Export -->
       <div class="card">
-        <h2>4. ตารางสรุปค่าที่วัดได้เปรียบเทียบและส่งออก PDF (ISO 2631-1 Results)</h2>
+        <h2>4. ตารางสรุปค่าที่วัดได้เปรียบเทียบและส่งออก PDF (ISO 2631-1)</h2>
         <div class="btn-grid no-print">
-          <button id="btn-export-pdf" type="button" class="btn-blue">📄 สร้างและส่งออกรายงาน PDF ฉบับเต็ม (Full Report)</button>
-          <button id="btn-clear-logs" type="button" class="btn-dark">🗑️ ล้างประวัติทั้งหมด</button>
+          <button id="btn-export-pdf" type="button" class="btn-blue">📄 Full Report</button>
+          <button id="btn-clear-logs" type="button" class="btn-dark">🗑️ Clear History</button>
         </div>
         <div class="table-wrap">
           <table class="data-table" id="results-table">
@@ -545,19 +541,19 @@
       </div>
       <div class="pdf-charts-grid">
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">1. กราฟความเร่งแนวดิ่ง Z-Axis Time-Series (m/s²)</div>
+          <div class="pdf-chart-title">1. Z-Axis Time-Series (m/s²)</div>
           <img id="pdf-img-z" class="pdf-chart-img" alt="Z-Axis Chart" />
         </div>
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">2. กราฟสเปกตรัมความหนาแน่นพลังงาน Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
+          <div class="pdf-chart-title">2. Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
           <img id="pdf-img-fft" class="pdf-chart-img" alt="FFT Spectrum Chart" />
         </div>
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">3. กราฟเปรียบเทียบคะแนน Ride Comfort Score และค่า a_v รายรอบ</div>
+          <div class="pdf-chart-title">3. Ride Comfort Score และค่า a_v</div>
           <img id="pdf-img-compare" class="pdf-chart-img" alt="Run Comparison Chart" />
         </div>
         <div class="pdf-chart-card">
-          <div class="pdf-chart-title">4. แผนที่เส้นทาง GPS แสดงจุดกระแทก (เขียว=นุ่ม / เหลือง=กลาง / แดง=กระแทก)</div>
+          <div class="pdf-chart-title">4. Map GPS (Green/Yellow/Red)</div>
           <img id="pdf-img-map" class="pdf-chart-img" alt="GPS Route Map" />
         </div>
       </div>
@@ -569,14 +565,14 @@
 
       <div class="pdf-iso-ref">
         <strong>เกณฑ์อ้างอิงมาตรฐาน ISO 2631-1:1997 Annex C.2.2 (Comfort Reactions to Vibration Environments, k_x = k_y = k_z = 1.0):</strong><br/>
-        • <strong>a_v &lt; 0.315 m/s²:</strong> Not uncomfortable (ไม่รู้สึกรำคาญ / นุ่มสบาย)<br/>
-        • <strong>0.315 – 0.63 m/s²:</strong> A little uncomfortable (รู้สึกรำคาญเล็กน้อย)<br/>
-        • <strong>0.50 – 1.00 m/s²:</strong> Fairly uncomfortable (รู้สึกรำคาญพอสมควร)<br/>
-        • <strong>0.80 – 1.60 m/s²:</strong> Uncomfortable (รู้สึกรำคาญ / สะเทือนมาก)<br/>
-        • <strong>1.25 – 2.50 m/s²:</strong> Very uncomfortable (รู้สึกรำคาญมาก)<br/>
-        • <strong>a_v &gt; 2.00 m/s²:</strong> Extremely uncomfortable (รู้สึกรำคาญอย่างยิ่ง)<br/>
-        • <strong>เกณฑ์ตรวจสอบแรงกระแทกฉับพลัน (ISO 2631-1 Clause 6.3):</strong> หากค่า Crest Factor (CF = Peak / a_wz) &gt; 9 มาตรฐานกำหนดให้ใช้ค่า <strong>MTVV</strong> (Maximum Transient Vibration Value, หน้าต่าง 1 วินาที) และ <strong>VDV</strong> ประกอบการประเมินหลักร่วมกับ a_v<br/>
-        • <strong>เกณฑ์วิเคราะห์สภาวะการหน่วงโช้คอัพ (Suspension Damping Regime — Body Mode 0.8–3.0 Hz):</strong> คำนวณจากครึ่งกำลังแบนด์วิดท์ (Half-Power Bandwidth, Q = f_n / Δf₋₃dB, ζ = 1/(2Q)) ร่วมกับอัตราส่วนการยุบตัวของยอดคลื่นอิสระ (Logarithmic Decrement, δ = ln(A₁/A₂)):<br/>
+        • <strong>a_v &lt; 0.315 m/s²:</strong> Not uncomfortable<br/>
+        • <strong>0.315 – 0.63 m/s²:</strong> A little uncomfortable<br/>
+        • <strong>0.50 – 1.00 m/s²:</strong> Fairly uncomfortable<br/>
+        • <strong>0.80 – 1.60 m/s²:</strong> Uncomfortable<br/>
+        • <strong>1.25 – 2.50 m/s²:</strong> Very uncomfortable<br/>
+        • <strong>a_v &gt; 2.00 m/s²:</strong> Extremely uncomfortable<br/>
+        • <strong>แรงกระแทกฉับพลัน (ISO 2631-1 Clause 6.3):</strong> หากค่า Crest Factor (CF = Peak / a_wz) &gt; 9 มาตรฐานกำหนดให้ใช้ค่า <strong>MTVV</strong> (Maximum Transient Vibration Value, หน้าต่าง 1 วินาที) และ <strong>VDV</strong> ประกอบการประเมินหลักร่วมกับ a_v<br/>
+        • <strong>การหน่วงโช้คอัพ (Suspension Damping Regime — Triggered at |a_z| &gt; 1.0 m/s², Body Mode 0.8–3.0 Hz):</strong> คำนวณจากครึ่งกำลังแบนด์วิดท์ (Half-Power Bandwidth, Q = f_n / Δf₋₃dB, ζ = 1/(2Q)) ร่วมกับอัตราส่วนการยุบตัวของยอดคลื่นอิสระ (Logarithmic Decrement, δ = ln(A₁/A₂)):<br/>
           &nbsp;&nbsp;1) <strong>Underdamped (ζ &lt; 0.65 | Q &gt; 0.77):</strong> โช้คหนืดน้อยเกินไป ตัวถังเด้งแถมหลายจังหวะ (Overshoot / Bouncy) ควรเพิ่มความหนืด (ปรับคลิก Tein ไปทางแข็งขึ้น)<br/>
           &nbsp;&nbsp;2) <strong>Critically Damped / Optimal Comfort-Control (0.65 ≤ ζ ≤ 1.05):</strong> การหน่วงเหมาะสมที่สุด ตัวถังยุบแล้วคืนตัวนิ่งใน 1 จังหวะโดยไม่เด้งซ้ำและไม่กระด้าง<br/>
           &nbsp;&nbsp;3) <strong>Overdamped (ζ &gt; 1.05 | Q &lt; 0.48):</strong> โช้คหนืดมากเกินไป (Packing Down / Harsh) สปริงคืนตัวช้า ส่งแรงสะเทือนเข้าห้องโดยสาร ควรคลายความหนืด (ปรับคลิก Tein ไปทางนุ่มลง)<br/>
@@ -638,6 +634,7 @@
         gpsPoints: [],
         lastGps: null,
         totalDistKm: 0,
+        movingTimeSec: 0,
         recStartTimeMs: null,
         gpsSpeedSamplesKmh: [],
         gpsMovingSpeedSamplesKmh: [],
@@ -646,7 +643,7 @@
       };
 
       try {
-        const saved = localStorage.getItem("ridelog_v11_logs");
+        const saved = localStorage.getItem("ridelog_v12_logs");
         if (saved) state.logs = JSON.parse(saved);
       } catch (e) {}
 
@@ -877,7 +874,38 @@
       // Uses dual physics estimators on Unweighted Vertical Acceleration:
       // 1) Spectral Half-Power (-3 dB) Bandwidth around Body Bounce mode (0.8 - 3.0 Hz): Q = fn / df_3dB, zeta_psd = 1 / (2*Q)
       // 2) Time-domain transient ring-down Logarithmic Decrement (delta = ln(A1 / A2)) after road bumps/joints
-      function analyzeBodyDamping(unweightedZ, dtSlice, psdBins, freqs, fs) {
+      function analyzeBodyDamping(unweightedZ, dtSlice, psdBins, freqs, fs, weightedZSlice) {
+        // Check trigger condition: only compute damping when |a_z| > 1.0 m/s^2
+        let maxAbsZ = 0;
+        if (unweightedZ && unweightedZ.length > 0) {
+          for (let i = 0; i < unweightedZ.length; i++) {
+            const v = Math.abs(unweightedZ[i]);
+            if (v > maxAbsZ) maxAbsZ = v;
+          }
+        }
+        if (weightedZSlice && weightedZSlice.length > 0) {
+          for (let i = 0; i < weightedZSlice.length; i++) {
+            const v = Math.abs(weightedZSlice[i]);
+            if (v > maxAbsZ) maxAbsZ = v;
+          }
+        }
+
+        if (maxAbsZ <= 1.0) {
+          return {
+            triggered: false,
+            maxAbsZ: maxAbsZ,
+            zeta: null,
+            qFactor: null,
+            decayRatio: null,
+            fn: null,
+            regime: "STANDBY",
+            regimeTh: "รอแรงกระตุ้น (|a_z| ≤ 1.0 m/s²)",
+            color: "#64748b",
+            bg: "#e2e8f0",
+            advice: "ยังไม่พบแรงกระตุ้นแกน Z > 1.0 m/s² (สูงสุดช่วงนี้ " + maxAbsZ.toFixed(2) + " m/s²) — วิ่งผ่านเนินหรือรอยต่อถนนเพื่อวิเคราะห์ค่า ζ"
+          };
+        }
+
         // --- Method A: Spectral Half-Power (-3 dB) Bandwidth in Body Bounce Band (0.8 - 3.0 Hz) ---
         let peakPsd = 0;
         let peakIdx = -1;
@@ -1016,6 +1044,8 @@
         }
 
         return {
+          triggered: true,
+          maxAbsZ: maxAbsZ,
           zeta: zeta,
           qFactor: effectiveQ,
           decayRatio: effectiveDecay,
@@ -1041,11 +1071,18 @@
         badge.style.color = d.color;
         badge.textContent = d.regimeTh;
 
+        if (!d.triggered) {
+          metrics.textContent =
+            "Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Peak |a_z| ล่าสุด: " + (d.maxAbsZ || 0).toFixed(2) + " m/s² (เกณฑ์ > 1.0 m/s²)";
+          advice.textContent = "สถานะ: " + d.advice;
+          return;
+        }
+
         metrics.textContent =
           "Damping Ratio (ζ): " + d.zeta.toFixed(2) +
           " | Q-Factor: " + d.qFactor.toFixed(2) +
           " | Decay Ratio (A₂/A₁): " + (d.decayRatio * 100).toFixed(1) + "%" +
-          " | Body fn: " + d.fn.toFixed(2) + " Hz";
+          " | Body fn: " + d.fn.toFixed(2) + " Hz (Peak |a_z|: " + (d.maxAbsZ || 0).toFixed(2) + " m/s²)";
         advice.textContent = "คำแนะนำ: " + d.advice;
       }
 
@@ -1186,15 +1223,20 @@
           // Compute PSD on UNWEIGHTED Z signal so body bounce (1-2 Hz) and wheel hop (10-15 Hz) aren't distorted by Wk
           const winSamples = Math.min(state.rawZHistory.length, Math.max(64, Math.round(fs * 4.0)));
           const rawSlice = state.rawZHistory.slice(-winSamples);
+          const weightedSlice = state.zHistory.slice(-winSamples);
           const dtSlice = state.dtRing.slice(-winSamples);
           computeSpectrumDFT(rawSlice, dtSlice, fs);
-          const dampInfo = analyzeBodyDamping(rawSlice, dtSlice, state.fftBins, state.fftFreqs, fs);
-          updateDampingUI(dampInfo);
-          if (state.recording && state.startDelayRemaining === 0 && state.recStats) {
-            state.recStats.zetaSum += dampInfo.zeta;
-            state.recStats.fnSum += dampInfo.fn;
-            state.recStats.zetaCount += 1;
-            state.recStats.lastDamping = dampInfo;
+          const dampInfo = analyzeBodyDamping(rawSlice, dtSlice, state.fftBins, state.fftFreqs, fs, weightedSlice);
+          if (dampInfo.triggered) {
+            updateDampingUI(dampInfo);
+            if (state.recording && state.startDelayRemaining === 0 && state.recStats) {
+              state.recStats.zetaSum += dampInfo.zeta;
+              state.recStats.fnSum += dampInfo.fn;
+              state.recStats.zetaCount += 1;
+              state.recStats.lastDamping = dampInfo;
+            }
+          } else if (!state.recording || !state.recStats || state.recStats.zetaCount === 0) {
+            updateDampingUI(dampInfo);
           }
           drawFFTChart();
         }
@@ -1298,11 +1340,11 @@
 
         window.removeEventListener("devicemotion", onDeviceMotion);
         window.addEventListener("devicemotion", onDeviceMotion);
-        setStatus("sensor", "wait", "กำลังรอสัญญาณจากเซ็นเซอร์...", "Sensor: กำลังเชื่อมต่อ...");
+        setStatus("sensor", "wait", "กำลังรอสัญญาณจากเซ็นเซอร์...", "Sensor: Connecting...");
 
         setTimeout(function () {
           if (!gotReading && !state.demoActive) {
-            setStatus("sensor", "err", "ไม่ได้รับค่าจากเซ็นเซอร์", "Sensor: ไม่พบสัญญาณ");
+            setStatus("sensor", "err", "ไม่ได้รับค่าจากเซ็นเซอร์", "Sensor: No Sensor");
           }
         }, 2500);
       });
@@ -1350,13 +1392,22 @@
         );
 
         if (state.recording && state.startDelayRemaining === 0) {
-          if (segDistKm > 0.001 && segDistKm < 0.5) {
-            state.totalDistKm += segDistKm;
+          const dtGpsSec = (state.lastGps && state.lastGps.tsMs)
+            ? Math.min(10, Math.max(0, (tsMs - state.lastGps.tsMs) / 1000))
+            : 0;
+          const isMoving = (speedKmh >= 2.0) || (segDistKm > 0.0015 && segDistKm < 0.5);
+          if (isMoving) {
+            if (segDistKm > 0.001 && segDistKm < 0.5) {
+              state.totalDistKm += segDistKm;
+            }
+            if (dtGpsSec > 0) {
+              state.movingTimeSec += dtGpsSec;
+            }
+            if (speedKmh >= 2.0) {
+              state.gpsMovingSpeedSamplesKmh.push(speedKmh);
+            }
           }
           state.gpsSpeedSamplesKmh.push(speedKmh);
-          if (speedKmh > 1.5) {
-            state.gpsMovingSpeedSamplesKmh.push(speedKmh);
-          }
           const curZ = state.samples.length ? Math.abs(state.samples[state.samples.length - 1].az) : 0;
           state.gpsPoints.push({ lat: lat, lon: lon, az: curZ, speed: speedKmh, tsMs: tsMs });
           drawMapChart();
@@ -1378,7 +1429,7 @@
           setStatus("gps", "err", "เบราว์เซอร์นี้ไม่รองรับ GPS Geolocation", "GPS: ไม่รองรับ");
           return;
         }
-        setStatus("gps", "wait", "กำลังค้นหาพิกัด GPS...", "GPS: กำลังค้นหา...");
+        setStatus("gps", "wait", "locating GPS", "GPS: Connecting...");
 
         navigator.geolocation.getCurrentPosition(
           onGpsPosition,
@@ -1460,6 +1511,7 @@
             state.lastGps = { lat: lat, lon: lon, speed: 28 };
             if (state.recording && state.startDelayRemaining === 0) {
               state.totalDistKm += 0.0022;
+              state.movingTimeSec += 0.24;
               state.gpsSpeedSamplesKmh.push(28);
               state.gpsMovingSpeedSamplesKmh.push(28);
               const curZ = state.samples.length ? Math.abs(state.samples[state.samples.length - 1].az) : 0;
@@ -1490,6 +1542,7 @@
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
+        state.movingTimeSec = 0;
         state.recStartTimeMs = null;
         state.gpsSpeedSamplesKmh = [];
         state.gpsMovingSpeedSamplesKmh = [];
@@ -1544,53 +1597,74 @@
         const tire = document.getElementById("cfg-tire").value;
         const spring = document.getElementById("cfg-spring").value;
 
-        const elapsedSec = state.recStartTimeMs ? Math.max(1, (Date.now() - state.recStartTimeMs) / 1000) : 0;
-        const elapsedHours = elapsedSec / 3600;
-        let avgSpeed = 0;
-        if (state.totalDistKm > 0.005 && elapsedHours > 0) {
-          avgSpeed = state.totalDistKm / elapsedHours;
-          // Sanity cap against GPS jump anomalies (> 180 km/h)
-          if (avgSpeed > 180 && state.gpsSpeedSamplesKmh.length > 0) {
-            avgSpeed = state.gpsSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsSpeedSamplesKmh.length;
-          }
-        } else if (state.gpsSpeedSamplesKmh.length > 0) {
-          avgSpeed = state.gpsSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsSpeedSamplesKmh.length;
+        // Moving-only average speed (excludes stopped / idling time)
+        let movingAvgSpeed = 0;
+        if (state.gpsMovingSpeedSamplesKmh.length > 0) {
+          movingAvgSpeed = state.gpsMovingSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsMovingSpeedSamplesKmh.length;
+        } else if (state.totalDistKm > 0.005 && state.movingTimeSec > 0) {
+          movingAvgSpeed = state.totalDistKm / (state.movingTimeSec / 3600);
+          if (movingAvgSpeed > 180) movingAvgSpeed = 0;
         }
-        const movingAvgSpeed = state.gpsMovingSpeedSamplesKmh.length > 0
-          ? (state.gpsMovingSpeedSamplesKmh.reduce((a, b) => a + b, 0) / state.gpsMovingSpeedSamplesKmh.length)
-          : avgSpeed;
 
-        // Compute overall run damping regime using Peak-Hold PSD + run-averaged zeta
-        const finalWin = Math.min(state.rawZHistory.length, Math.max(64, Math.round(effFs * 4.0)));
-        const runDamp = analyzeBodyDamping(
-          state.rawZHistory.slice(-finalWin),
-          state.dtRing.slice(-finalWin),
-          state.peakFftBins,
-          state.fftFreqs,
-          effFs
-        );
+        // Compute overall run damping regime ONLY when |a_z| > 1.0 m/s^2 occurred during the run
+        let runDamp = null;
+        let dampSummaryStr = "N/A (|a_z| ≤ 1.0 m/s²)";
+        let dampColorStr = "#64748b";
+
         if (state.recStats.zetaCount > 0) {
           const avgZeta = state.recStats.zetaSum / state.recStats.zetaCount;
-          const fusedZeta = 0.5 * runDamp.zeta + 0.5 * avgZeta;
-          runDamp.zeta = fusedZeta;
-          runDamp.qFactor = 1.0 / (2.0 * Math.max(0.05, fusedZeta));
-          runDamp.decayRatio = fusedZeta < 1.0 ? Math.exp((-2 * Math.PI * fusedZeta) / Math.sqrt(1 - fusedZeta * fusedZeta)) : 0.0;
-          if (fusedZeta < 0.65) {
-            runDamp.regime = "UNDERDAMPED";
-            runDamp.regimeTh = "Underdamped (หน่วงน้อย)";
-            runDamp.color = "#d97706";
-            runDamp.bg = "#fef3c7";
-          } else if (fusedZeta > 1.05) {
-            runDamp.regime = "OVERDAMPED";
-            runDamp.regimeTh = "Overdamped (หน่วงเกิน)";
-            runDamp.color = "#dc2626";
-            runDamp.bg = "#fee2e2";
-          } else {
-            runDamp.regime = "CRITICALLY DAMPED";
-            runDamp.regimeTh = "Critically Damped (เหมาะสม)";
-            runDamp.color = "#059669";
-            runDamp.bg = "#d1fae5";
+          const avgFn = state.recStats.fnSum / state.recStats.zetaCount;
+          const qFac = 1.0 / (2.0 * Math.max(0.05, avgZeta));
+          const decRat = avgZeta < 1.0 ? Math.exp((-2 * Math.PI * avgZeta) / Math.sqrt(1 - avgZeta * avgZeta)) : 0.0;
+          let reg = "CRITICALLY DAMPED";
+          let regTh = "Critically Damped (เหมาะสม)";
+          let col = "#059669";
+          let bg = "#d1fae5";
+          let adv = "โช้คคุมการยุบ-ยืดของตัวถังได้นิ่งใน 1 จังหวะ ไม่เด้งแถมและไม่กระด้าง";
+
+          if (avgZeta < 0.65) {
+            reg = "UNDERDAMPED";
+            regTh = "Underdamped (หน่วงน้อย / เด้งแถม)";
+            col = "#d97706";
+            bg = "#fef3c7";
+            adv = "ตัวถังเด้งซ้ำหลังผ่านแรงกระตุ้น > 1 m/s² แนะนำเพิ่มความหนืด Tein +" + (avgZeta < 0.45 ? "2–3 คลิก" : "1–2 คลิก");
+          } else if (avgZeta > 1.05) {
+            reg = "OVERDAMPED";
+            regTh = "Overdamped (หน่วงเกิน / แข็งกระด้าง)";
+            col = "#dc2626";
+            bg = "#fee2e2";
+            adv = "โช้คหนืดต้านการคืนตัวมากเกินไป แนะนำคลายความหนืด Tein -" + (avgZeta > 1.30 ? "2–3 คลิก" : "1–2 คลิก");
           }
+
+          runDamp = {
+            triggered: true,
+            maxAbsZ: peakZ,
+            zeta: avgZeta,
+            qFactor: qFac,
+            decayRatio: decRat,
+            fn: avgFn,
+            regime: reg,
+            regimeTh: regTh,
+            color: col,
+            bg: bg,
+            advice: adv
+          };
+          dampSummaryStr = reg + " (ζ=" + avgZeta.toFixed(2) + ", Q=" + qFac.toFixed(2) + ")";
+          dampColorStr = col;
+        } else {
+          runDamp = {
+            triggered: false,
+            maxAbsZ: peakZ,
+            zeta: null,
+            qFactor: null,
+            decayRatio: null,
+            fn: null,
+            regime: "STANDBY",
+            regimeTh: "ไม่เข้าเงื่อนไข (Peak |a_z| = " + peakZ.toFixed(2) + " ≤ 1.0 m/s²)",
+            color: "#64748b",
+            bg: "#e2e8f0",
+            advice: "ตลอดรอบการทดสอบไม่มีแรงกระตุ้นแกน Z เกิน 1.0 m/s² จึงไม่คำนวณค่าการหน่วง"
+          };
         }
         updateDampingUI(runDamp);
 
@@ -1598,13 +1672,13 @@
           id: state.logs.length + 1,
           route: routeName,
           setup: "โช้ค F:" + fClick + " / R:" + rClick + " | " + tire + " | " + spring,
-          distSpeed: state.totalDistKm.toFixed(2) + " km / Avg " + avgSpeed.toFixed(1) + " km/h (Move " + movingAvgSpeed.toFixed(1) + ")",
+          distSpeed: state.totalDistKm.toFixed(2) + " km / Moving Avg " + movingAvgSpeed.toFixed(1) + " km/h",
           score: score,
           av: parseFloat(av.toFixed(3)),
           awz: awz.toFixed(3),
           vdv: vdv.toFixed(2),
-          dampingSummary: runDamp.regime + " (ζ=" + runDamp.zeta.toFixed(2) + ", Q=" + runDamp.qFactor.toFixed(2) + ")",
-          dampingColor: runDamp.color,
+          dampingSummary: dampSummaryStr,
+          dampingColor: dampColorStr,
           domHz: state.peakDominantHz + " Hz (fs " + effFs.toFixed(1) + " Hz)",
           peakFftSnapshot: state.peakFftBins.slice(),
           peakDomHz: state.peakDominantHz,
@@ -1617,7 +1691,7 @@
 
         state.logs.push(entry);
         try {
-          localStorage.setItem("ridelog_v11_logs", JSON.stringify(state.logs));
+          localStorage.setItem("ridelog_v12_logs", JSON.stringify(state.logs));
         } catch (e) {}
 
         renderAllVisuals();
@@ -1649,7 +1723,7 @@
       document.getElementById("btn-clear-logs").addEventListener("click", function () {
         state.logs = [];
         state.gpsPoints = [];
-        try { localStorage.removeItem("ridelog_v11_logs"); } catch (e) {}
+        try { localStorage.removeItem("ridelog_v12_logs"); } catch (e) {}
         renderAllVisuals();
       });
 
@@ -1724,9 +1798,9 @@
           return padL + ((Math.log10(clamped) - logFMin) / (logFMax - logFMin)) * plotW;
         }
 
-        // True physical PSD ((m/s²)²/Hz) mapped to dB re 1e-4 (m/s²)²/Hz (-20 dB to +40 dB)
+        // True physical PSD ((m/s²)²/Hz) mapped to dB re 1e-4 (m/s²)²/Hz (-20 dB to +60 dB)
         const dbMin = -20;
-        const dbMax = 40;
+        const dbMax = 60;
         function psdToY(psd) {
           const db = 10 * Math.log10(Math.max(1e-6, psd / 1e-4));
           const norm = Math.max(0, Math.min(1, (db - dbMin) / (dbMax - dbMin)));
@@ -1745,11 +1819,11 @@
         ctx.fillRect(xWheel1, padT, Math.max(2, xWheel2 - xWheel1), plotH);
 
         // Horizontal dB grid lines
-        ctx.strokeStyle = "#e5e7eb";
+        ctx.strokeStyle = "#6d6d6e";
         ctx.lineWidth = 1;
-        ctx.fillStyle = "#111827";
+        ctx.fillStyle = "#6d6d6e";
         ctx.font = "9px sans-serif";
-        [40, 20, 0, -20].forEach(function (dbVal) {
+        [60, 40, 20, 0, -20].forEach(function (dbVal) {
           const norm = (dbVal - dbMin) / (dbMax - dbMin);
           const y = padT + plotH - norm * plotH;
           ctx.beginPath();
@@ -1760,16 +1834,16 @@
         });
 
         // Vertical Log Frequency grid & labels (0.5, 1, 2, 5, 10, 20 Hz)
-        const ticks = [0.5, 1, 2, 4, 6, 8, 10, 15, 20];
+        const ticks = [0.5, 1, 1.5, 2, 4, 6, 8, 10, 15, 20];
         ticks.forEach(function (tFreq) {
           const tx = freqToX(tFreq);
-          ctx.strokeStyle = "#f1f5f9";
+          ctx.strokeStyle = "#6d6d6e";
           ctx.beginPath();
           ctx.moveTo(tx, padT);
           ctx.lineTo(tx, padT + plotH);
           ctx.stroke();
 
-          if ([0.5, 1, 2, 5, 10, 20].indexOf(tFreq) !== -1) {
+          if ([0.5, 1,1.5, 2, 5, 10, 20].indexOf(tFreq) !== -1) {
             ctx.fillStyle = "#111827";
             ctx.font = "9px sans-serif";
             ctx.fillText(tFreq + "Hz", tx - 9, h - 7);
@@ -1778,7 +1852,7 @@
 
         let displayBins = state.peakFftBins;
         let displayHz = state.peakDominantHz;
-        let modeTag = state.recording ? "Peak-Hold (กำลังบันทึก)" : "Peak-Hold (รอบล่าสุด)";
+        let modeTag = state.recording ? "Peak-Hold (กำลังบันทึก)" : "Peak-Hold";
 
         const hasPeak = displayBins.some(function (v) { return v > 0; });
         if (!hasPeak && !state.recording && state.logs.length > 0) {
