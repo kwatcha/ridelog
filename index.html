@@ -457,11 +457,11 @@
         <div id="damping-panel" style="background:#f8fafc; border:1px solid #cbd5e1; border-left:5px solid #0f766e; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
             <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🔧 วิเคราะห์สภาวะการหน่วงโช้ค (Suspension Damping Regime — Body Bounce 0.8–3.0 Hz):</span>
-            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">รอข้อมูลการสั่น...</span>
+            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">รอแรงกระตุ้น (|a_z| &gt; 1.0 m/s²)</span>
           </div>
           <div id="val-damping-metrics" style="font-size:12px; color:#1e293b; font-weight:600; margin-bottom:3px;">
             Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Body fn: -- Hz
-          </div>          
+          </div>
         </div>
 
         <!-- 4 Full-Detail Engineering Charts (Restored from v1 + GPS Map) -->
@@ -626,6 +626,7 @@
         dtRing: new Array(256).fill(0.02),
         // O(1) Incremental ISO 2631-1 Recording Accumulators
         recStats: null,
+        lastDampTriggerMs: 0,
         fftFreqs: Array.from({ length: 39 }, (_, k) => 0.5 + k * 0.5), // 0.5 .. 20.0 Hz
         fftBins: new Array(39).fill(0),     // Latest window amplitude / PSD base
         peakFftBins: new Array(39).fill(0), // Max-held envelope during recording
@@ -1064,7 +1065,7 @@
         const badge = document.getElementById("val-damping-badge");
         const metrics = document.getElementById("val-damping-metrics");
         const advice = document.getElementById("val-damping-advice");
-        if (!panel || !badge || !metrics || !advice) return;
+        if (!panel || !badge || !metrics) return;
 
         panel.style.borderLeftColor = d.color;
         badge.style.background = d.bg;
@@ -1073,17 +1074,19 @@
 
         if (!d.triggered) {
           metrics.textContent =
-            "Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Peak |a_z| ล่าสุด: " + (d.maxAbsZ || 0).toFixed(2) + " m/s² (เกณฑ์ > 1.0 m/s²)";
-          advice.textContent = "สถานะ: " + d.advice;
+            "Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Peak |a_z| ล่าสุด: " +
+            (d.maxAbsZ || 0).toFixed(2) + " m/s² (เกณฑ์ > 1.0 m/s²)";
+          if (advice) advice.textContent = "";
           return;
         }
 
+        const eventTag = (d.eventCount && d.eventCount > 1) ? (" | สะสม " + d.eventCount + " จุด") : "";
         metrics.textContent =
           "Damping Ratio (ζ): " + d.zeta.toFixed(2) +
           " | Q-Factor: " + d.qFactor.toFixed(2) +
           " | Decay Ratio (A₂/A₁): " + (d.decayRatio * 100).toFixed(1) + "%" +
-          " | Body fn: " + d.fn.toFixed(2) + " Hz (Peak |a_z|: " + (d.maxAbsZ || 0).toFixed(2) + " m/s²)";
-        advice.textContent = "คำแนะนำ: " + d.advice;
+          " | Body fn: " + d.fn.toFixed(2) + " Hz (Peak |a_z|: " + (d.maxAbsZ || 0).toFixed(2) + " m/s²)" + eventTag;
+        if (advice) advice.textContent = "";
       }
 
       function createFreshRecStats() {
@@ -1106,6 +1109,7 @@
           zetaSum: 0,
           zetaCount: 0,
           fnSum: 0,
+          maxEventZ: 0,
           lastDamping: null
         };
       }
@@ -1219,21 +1223,32 @@
         }
 
         frameCounter++;
-        if (frameCounter % 6 === 0) {
-          // Compute PSD on UNWEIGHTED Z signal so body bounce (1-2 Hz) and wheel hop (10-15 Hz) aren't distorted by Wk
-          const winSamples = Math.min(state.rawZHistory.length, Math.max(64, Math.round(fs * 4.0)));
+        const isShockSample = (Math.abs(correctedZ) > 1.0 || Math.abs(az) > 1.0);
+        if (frameCounter % 6 === 0 || isShockSample) {
+          // Use 2.5s window around shock event so single bump isn't double-counted for 4 seconds
+          const winSamples = Math.min(state.rawZHistory.length, Math.max(48, Math.round(fs * 2.5)));
           const rawSlice = state.rawZHistory.slice(-winSamples);
           const weightedSlice = state.zHistory.slice(-winSamples);
           const dtSlice = state.dtRing.slice(-winSamples);
           computeSpectrumDFT(rawSlice, dtSlice, fs);
           const dampInfo = analyzeBodyDamping(rawSlice, dtSlice, state.fftBins, state.fftFreqs, fs, weightedSlice);
+
           if (dampInfo.triggered) {
-            updateDampingUI(dampInfo);
-            if (state.recording && state.startDelayRemaining === 0 && state.recStats) {
-              state.recStats.zetaSum += dampInfo.zeta;
-              state.recStats.fnSum += dampInfo.fn;
-              state.recStats.zetaCount += 1;
-              state.recStats.lastDamping = dampInfo;
+            const nowMs = performance.now();
+            // 2.5s cooldown per shock event prevents counting the exact same speed bump multiple times
+            if (nowMs - state.lastDampTriggerMs >= 2500) {
+              state.lastDampTriggerMs = nowMs;
+              if (state.recording && state.startDelayRemaining === 0 && state.recStats) {
+                state.recStats.zetaSum += dampInfo.zeta;
+                state.recStats.fnSum += dampInfo.fn;
+                state.recStats.zetaCount += 1;
+                if (dampInfo.maxAbsZ > state.recStats.maxEventZ) {
+                  state.recStats.maxEventZ = dampInfo.maxAbsZ;
+                }
+                dampInfo.eventCount = state.recStats.zetaCount;
+                state.recStats.lastDamping = dampInfo;
+              }
+              updateDampingUI(dampInfo);
             }
           } else if (!state.recording || !state.recStats || state.recStats.zetaCount === 0) {
             updateDampingUI(dampInfo);
@@ -1500,8 +1515,8 @@
                      (Math.random() - 0.5) * 0.10;
           const rawX = 0.05 * Math.sin(2 * Math.PI * 1.1 * t) + (Math.random() - 0.5) * 0.03;
           const rawY = 0.06 * Math.cos(2 * Math.PI * 0.9 * t) + (Math.random() - 0.5) * 0.03;
-          if (roadType === "bump" && step % 100 === 0) rawZ += 1.35;
-          if (roadType === "joint" && step % 55 === 0) rawZ += 1.20;
+          if (roadType === "bump" && step % 150 === 0) rawZ += 1.45;
+          if (roadType === "joint" && step % 140 === 0) rawZ += 1.30;
 
           handleAccelSample(rawZ, dt, rawX, rawY);
 
@@ -1539,6 +1554,7 @@
         state.recording = true;
         state.startDelayRemaining = 1;
         state.recStats = createFreshRecStats();
+        state.lastDampTriggerMs = 0;
         state.samples = [];
         state.gpsPoints = [];
         state.totalDistKm = 0;
@@ -1549,6 +1565,14 @@
         state.peakFftBins = new Array(state.fftFreqs.length).fill(0);
         state.peakDominantHz = 1.5;
         drawFFTChart();
+
+        updateDampingUI({
+          triggered: false,
+          maxAbsZ: 0,
+          regimeTh: "รอแรงกระตุ้น (|a_z| > 1.0 m/s²)",
+          color: "#64748b",
+          bg: "#e2e8f0"
+        });
 
         document.getElementById("btn-start").disabled = true;
         document.getElementById("btn-stop").disabled = false;
@@ -1638,18 +1662,19 @@
 
           runDamp = {
             triggered: true,
-            maxAbsZ: peakZ,
+            maxAbsZ: Math.max(peakZ, state.recStats.maxEventZ || 0),
             zeta: avgZeta,
             qFactor: qFac,
             decayRatio: decRat,
             fn: avgFn,
+            eventCount: state.recStats.zetaCount,
             regime: reg,
             regimeTh: regTh,
             color: col,
             bg: bg,
             advice: adv
           };
-          dampSummaryStr = reg + " (ζ=" + avgZeta.toFixed(2) + ", Q=" + qFac.toFixed(2) + ")";
+          dampSummaryStr = reg + " (ζ=" + avgZeta.toFixed(2) + ", Q=" + qFac.toFixed(2) + ", n=" + state.recStats.zetaCount + ")";
           dampColorStr = col;
         } else {
           runDamp = {
