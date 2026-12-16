@@ -1766,19 +1766,20 @@
         const plotH = h - padT - padB;
         const midY = padT + plotH / 2;
 
-        // Grid & Y labels (+1.5, 0, -1.5 m/s2)
+        // Grid & Y labels (+10, +5, 0, -5, -10 m/s2)
+        const maxZScale = 10.0;
         ctx.strokeStyle = "#e5e7eb";
         ctx.lineWidth = 1;
         ctx.fillStyle = "#111827";
         ctx.font = "10px sans-serif";
 
-        [1.5, 0.75, 0, -0.75, -1.5].forEach(function (val) {
-          const y = midY - (val / 1.5) * (plotH / 2);
+        [10, 5, 3, 1, 0, -1,-3, -5, -10].forEach(function (val) {
+          const y = midY - (val / maxZScale) * (plotH / 2);
           ctx.beginPath();
           ctx.moveTo(padL, y);
           ctx.lineTo(w - padR, y);
           ctx.stroke();
-          ctx.fillText(val.toFixed(1), 4, y + 3);
+          ctx.fillText(val.toFixed(1), 2, y + 3);
         });
 
         // Waveform
@@ -1788,8 +1789,8 @@
         const len = state.zHistory.length;
         for (let i = 0; i < len; i++) {
           const x = padL + (i / (len - 1)) * plotW;
-          const clamped = Math.max(-1.5, Math.min(1.5, state.zHistory[i]));
-          const y = midY - (clamped / 1.5) * (plotH / 2);
+          const clamped = Math.max(-maxZScale, Math.min(maxZScale, state.zHistory[i]));
+          const y = midY - (clamped / maxZScale) * (plotH / 2);
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
@@ -1798,7 +1799,7 @@
         ctx.fillStyle = "#000000";
         ctx.font = "bold 10px sans-serif";
         const winSec = (state.zHistory.length / (state.sampleRateHz || 50)).toFixed(1);
-        ctx.fillText("เวลา (Window ~" + winSec + "s @ " + state.sampleRateHz.toFixed(1) + " Hz) | Scale: ±1.5 m/s²", padL, h - 5);
+        ctx.fillText("เวลา (Window ~" + winSec + "s @ " + state.sampleRateHz.toFixed(1) + " Hz) | Scale: ±10.0 m/s²", padL, h - 5);
       }
 
       // Chart 2: Log-Scale Peak-Hold FFT PSD (ISO 2631-1 Style: Log X 0.5..20 Hz, Log/dB Y)
