@@ -401,7 +401,7 @@
           </div>
           <div class="field">
             <label>Rear Tein (คลิก 0-16)</label>
-            <input type="number" id="cfg-rear-click" value="5" min="0" max="16" />
+            <input type="number" id="cfg-rear-click" value="7" min="0" max="16" />
           </div>
           <div class="field">
             <label>Tire pressure F/R (kPa)</label>
@@ -457,7 +457,7 @@
         <div id="damping-panel" style="background:#f8fafc; border:1px solid #cbd5e1; border-left:5px solid #0f766e; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
             <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🔧 วิเคราะห์สภาวะการหน่วงโช้ค (Suspension Damping Regime — Body Bounce 0.8–3.0 Hz):</span>
-            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">รอแรงกระตุ้น (|a_z| &gt; 2.0 m/s²)</span>
+            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">รอแรงกระตุ้น (|a_z| &gt; 3.0 m/s²)</span>
           </div>
           <div id="val-damping-metrics" style="font-size:12px; color:#1e293b; font-weight:600; margin-bottom:3px;">
             Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Body fn: -- Hz
@@ -572,7 +572,7 @@
         • <strong>1.25 – 2.50 m/s²:</strong> Very uncomfortable<br/>
         • <strong>a_v &gt; 2.00 m/s²:</strong> Extremely uncomfortable<br/>
         • <strong>แรงกระแทกฉับพลัน (ISO 2631-1 Clause 6.3):</strong> หากค่า Crest Factor (CF = Peak / a_wz) &gt; 9 มาตรฐานกำหนดให้ใช้ค่า <strong>MTVV</strong> (Maximum Transient Vibration Value, หน้าต่าง 1 วินาที) และ <strong>VDV</strong> ประกอบการประเมินหลักร่วมกับ a_v<br/>
-        • <strong>การหน่วงโช้คอัพ (Suspension Damping Regime — Triggered at |a_z| &gt; 2.0 m/s², Body Mode 0.8–3.0 Hz):</strong> คำนวณจากครึ่งกำลังแบนด์วิดท์ (Half-Power Bandwidth, Q = f_n / Δf₋₃dB, ζ = 1/(2Q)) ร่วมกับอัตราส่วนการยุบตัวของยอดคลื่นอิสระ (Logarithmic Decrement, δ = ln(A₁/A₂)):<br/>
+        • <strong>การหน่วงโช้คอัพ (Suspension Damping Regime — Triggered at |a_z| &gt; 3.0 m/s², Body Mode 0.8–3.0 Hz):</strong> คำนวณจากครึ่งกำลังแบนด์วิดท์ (Half-Power Bandwidth, Q = f_n / Δf₋₃dB, ζ = 1/(2Q)) ร่วมกับอัตราส่วนการยุบตัวของยอดคลื่นอิสระ (Logarithmic Decrement, δ = ln(A₁/A₂)):<br/>
           &nbsp;&nbsp;1) <strong>Underdamped (ζ &lt; 0.65 | Q &gt; 0.77):</strong> โช้คหนืดน้อยเกินไป ตัวถังเด้งแถมหลายจังหวะ (Overshoot / Bouncy) ควรเพิ่มความหนืด (ปรับคลิก Tein ไปทางแข็งขึ้น)<br/>
           &nbsp;&nbsp;2) <strong>Critically Damped / Optimal Comfort-Control (0.65 ≤ ζ ≤ 1.05):</strong> การหน่วงเหมาะสมที่สุด ตัวถังยุบแล้วคืนตัวนิ่งใน 1 จังหวะโดยไม่เด้งซ้ำและไม่กระด้าง<br/>
           &nbsp;&nbsp;3) <strong>Overdamped (ζ &gt; 1.05 | Q &lt; 0.48):</strong> โช้คหนืดมากเกินไป (Packing Down / Harsh) สปริงคืนตัวช้า ส่งแรงสะเทือนเข้าห้องโดยสาร ควรคลายความหนืด (ปรับคลิก Tein ไปทางนุ่มลง)<br/>
@@ -893,7 +893,7 @@
           }
         }
 
-        if (maxAbsZ <= 2.0) {
+        if (maxAbsZ <= 3.0) {
           return {
             triggered: false,
             maxAbsZ: maxAbsZ,
@@ -902,10 +902,10 @@
             decayRatio: null,
             fn: null,
             regime: "STANDBY",
-            regimeTh: "รอแรงกระตุ้น (|a_z| ≤ 2.0 m/s²)",
+            regimeTh: "รอแรงกระตุ้น (|a_z| ≤ 3.0 m/s²)",
             color: "#64748b",
             bg: "#e2e8f0",
-            advice: "ยังไม่พบแรงกระตุ้นแกน Z > 2.0 m/s² (สูงสุดช่วงนี้ " + maxAbsZ.toFixed(2) + " m/s²) — วิ่งผ่านเนินหรือรอยต่อถนนเพื่อวิเคราะห์ค่า ζ"
+            advice: "ยังไม่พบแรงกระตุ้นแกน Z > 3.0 m/s² (สูงสุดช่วงนี้ " + maxAbsZ.toFixed(2) + " m/s²) — วิ่งผ่านเนินหรือรอยต่อถนนเพื่อวิเคราะห์ค่า ζ"
           };
         }
 
@@ -1077,7 +1077,7 @@
         if (!d.triggered) {
           metrics.textContent =
             "Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Peak |a_z| ล่าสุด: " +
-            (d.maxAbsZ || 0).toFixed(2) + " m/s² (เกณฑ์ > 2.0 m/s²)";
+            (d.maxAbsZ || 0).toFixed(2) + " m/s² (เกณฑ์ > 3.0 m/s²)";
           if (advice) advice.textContent = "";
           return;
         }
@@ -1225,7 +1225,7 @@
         }
 
         frameCounter++;
-        const isShockSample = (Math.abs(correctedZ) > 2.0 || Math.abs(az) > 2.0);
+        const isShockSample = (Math.abs(correctedZ) > 3.0 || Math.abs(az) > 3.0);
         if (frameCounter % 6 === 0 || isShockSample) {
           // Use 2.5s window around shock event so single bump isn't double-counted for 4 seconds
           const winSamples = Math.min(state.rawZHistory.length, Math.max(48, Math.round(fs * 2.5)));
@@ -1571,7 +1571,7 @@
         updateDampingUI({
           triggered: false,
           maxAbsZ: 0,
-          regimeTh: "รอแรงกระตุ้น (|a_z| > 2.0 m/s²)",
+          regimeTh: "รอแรงกระตุ้น (|a_z| > 3.0 m/s²)",
           color: "#64748b",
           bg: "#e2e8f0"
         });
@@ -1634,7 +1634,7 @@
 
         // Compute overall run damping regime ONLY when |a_z| > 1.0 m/s^2 occurred during the run
         let runDamp = null;
-        let dampSummaryStr = "N/A (|a_z| ≤ 2.0 m/s²)";
+        let dampSummaryStr = "N/A (|a_z| ≤ 3.0 m/s²)";
         let dampColorStr = "#64748b";
 
         if (state.recStats.zetaCount > 0) {
@@ -1653,7 +1653,7 @@
             regTh = "Underdamped (หน่วงน้อย / เด้งแถม)";
             col = "#d97706";
             bg = "#fef3c7";
-            adv = "ตัวถังเด้งซ้ำหลังผ่านแรงกระตุ้น > 2.0 m/s² แนะนำเพิ่มความหนืด Tein +" + (avgZeta < 0.45 ? "2–3 คลิก" : "1–2 คลิก");
+            adv = "ตัวถังเด้งซ้ำหลังผ่านแรงกระตุ้น > 3.0 m/s² แนะนำเพิ่มความหนืด Tein +" + (avgZeta < 0.45 ? "2–3 คลิก" : "1–2 คลิก");
           } else if (avgZeta > 1.05) {
             reg = "OVERDAMPED";
             regTh = "Overdamped (หน่วงเกิน / แข็งกระด้าง)";
@@ -1687,10 +1687,10 @@
             decayRatio: null,
             fn: null,
             regime: "STANDBY",
-            regimeTh: "ไม่เข้าเงื่อนไข (Peak |a_z| = " + peakZ.toFixed(2) + " ≤ 2.0 m/s²)",
+            regimeTh: "ไม่เข้าเงื่อนไข (Peak |a_z| = " + peakZ.toFixed(2) + " ≤ 3.0 m/s²)",
             color: "#64748b",
             bg: "#e2e8f0",
-            advice: "ตลอดรอบการทดสอบไม่มีแรงกระตุ้นแกน Z เกิน 2.0 m/s² จึงไม่คำนวณค่าการหน่วง"
+            advice: "ตลอดรอบการทดสอบไม่มีแรงกระตุ้นแกน Z เกิน 3.0 m/s² จึงไม่คำนวณค่าการหน่วง"
           };
         }
         updateDampingUI(runDamp);
