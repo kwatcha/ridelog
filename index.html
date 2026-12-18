@@ -7,6 +7,9 @@
   <!-- Optional CDN libraries (guarded against network failure) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <!-- Interactive Map Engine (Leaflet rendering Google Maps tiles — no API key required) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -215,6 +218,37 @@
       .canvas-row { grid-template-columns: 1fr; }
     }
 
+    #gmap-container {
+      width: 100%;
+      height: 210px;
+      background: #e5e7eb;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+    .gmap-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .gmap-mini-btn {
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 5px;
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    .gmap-mini-btn.alt {
+      background: #334155;
+    }
     .legend-bar {
       display: flex;
       flex-wrap: wrap;
@@ -401,7 +435,7 @@
           </div>
           <div class="field">
             <label>Rear Tein (คลิก 0-16)</label>
-            <input type="number" id="cfg-rear-click" value="7" min="0" max="16" />
+            <input type="number" id="cfg-rear-click" value="5" min="0" max="16" />
           </div>
           <div class="field">
             <label>Tire pressure F/R (kPa)</label>
@@ -482,14 +516,22 @@
             <canvas id="chart-compare" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">🗺️ 4. Map</div>
-            <canvas id="chart-map" width="440" height="210"></canvas>
+            <div class="gmap-toolbar">
+              <span style="font-size:12px; font-weight:700;">🗺️ 4. Google Map (GPS Route)</span>
+              <div style="display:flex; gap:4px;">
+                <button id="btn-map-type" type="button" class="gmap-mini-btn alt" title="สลับแผนที่ถนน / ดาวเทียม">🛰️ Roadmap</button>
+                <button id="btn-open-gmaps" type="button" class="gmap-mini-btn" title="เปิดพิกัดในแอป Google Maps">↗ Google Maps</button>
+              </div>
+            </div>
+            <div id="gmap-container"></div>
+            <canvas id="chart-map" width="440" height="210" style="display:none;"></canvas>
             <div class="legend-bar">
               <span class="legend-item"><span class="dot-swatch" style="background:#059669;"></span>นุ่ม (&lt;0.35 m/s²)</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#d97706;"></span>ปานกลาง (0.35–0.65)</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#dc2626;"></span>กระแทก (&gt;0.65)</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#1d4ed8;"></span>Start</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#000000;"></span>End</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#b91c1c;"></span>Max Jolt</span>
             </div>
           </div>
         </div>
@@ -2010,15 +2052,75 @@
         ctx.fillText("แท่งสี: Comfort Score (0-100) | เส้นน้ำเงิน: a_v RMS (m/s²)", padL, 11);
       }
 
-      // Chart 4: Color-Coded GPS Route Map (Uses active points or latest logged run)
-      function drawMapChart() {
-        const canvas = document.getElementById("chart-map");
-        if (!canvas) return;
-        const ctx = canvas.getContext("2d");
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
+      // Google Map Layer State (Leaflet + Google Maps Tiles — no API key needed)
+      let gmap = null;
+      let gmapRoadLayer = null;
+      let gmapSatLayer = null;
+      let gmapRouteGroup = null;
+      let gmapIsSat = false;
 
+      function initGoogleMapIfNeeded() {
+        const el = document.getElementById("gmap-container");
+        if (!el || typeof window.L === "undefined") {
+          const cv = document.getElementById("chart-map");
+          if (cv) cv.style.display = "block";
+          if (el) el.style.display = "none";
+          return false;
+        }
+        if (gmap) return true;
+
+        gmap = window.L.map(el, {
+          zoomControl: true,
+          attributionControl: false
+        }).setView([7.00860, 100.47470], 14); // Hat Yai default center
+
+        gmapRoadLayer = window.L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+          maxZoom: 20,
+          crossOrigin: "anonymous"
+        });
+        gmapSatLayer = window.L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {
+          maxZoom: 20,
+          crossOrigin: "anonymous"
+        });
+        gmapRoadLayer.addTo(gmap);
+        gmapRouteGroup = window.L.layerGroup().addTo(gmap);
+
+        const btnType = document.getElementById("btn-map-type");
+        if (btnType) {
+          btnType.addEventListener("click", function () {
+            gmapIsSat = !gmapIsSat;
+            if (gmapIsSat) {
+              if (gmap.hasLayer(gmapRoadLayer)) gmap.removeLayer(gmapRoadLayer);
+              gmapSatLayer.addTo(gmap);
+              btnType.textContent = "🗺️ Satellite";
+            } else {
+              if (gmap.hasLayer(gmapSatLayer)) gmap.removeLayer(gmapSatLayer);
+              gmapRoadLayer.addTo(gmap);
+              btnType.textContent = "🛰️ Roadmap";
+            }
+          });
+        }
+
+        const btnOpen = document.getElementById("btn-open-gmaps");
+        if (btnOpen) {
+          btnOpen.addEventListener("click", function () {
+            const pts = getActiveMapPoints();
+            let url = "https://www.google.com/maps/@7.00860,100.47470,15z";
+            if (pts && pts.length >= 2) {
+              const s = pts[0];
+              const e = pts[pts.length - 1];
+              url = "https://www.google.com/maps/dir/?api=1&origin=" + s.lat.toFixed(6) + "," + s.lon.toFixed(6) +
+                    "&destination=" + e.lat.toFixed(6) + "," + e.lon.toFixed(6);
+            } else if (state.lastGps) {
+              url = "https://www.google.com/maps/search/?api=1&query=" + state.lastGps.lat.toFixed(6) + "," + state.lastGps.lon.toFixed(6);
+            }
+            window.open(url, "_blank");
+          });
+        }
+        return true;
+      }
+
+      function getActiveMapPoints() {
         let pts = state.gpsPoints;
         if ((!pts || pts.length < 2) && state.logs.length > 0) {
           const lastLog = state.logs[state.logs.length - 1];
@@ -2026,6 +2128,72 @@
             pts = lastLog.gpsSnapshot;
           }
         }
+        return pts || [];
+      }
+
+      function updateGoogleMapRoute(pts) {
+        if (!initGoogleMapIfNeeded() || !gmapRouteGroup) return;
+        gmapRouteGroup.clearLayers();
+        if (!pts || pts.length < 2) {
+          if (state.lastGps) {
+            window.L.circleMarker([state.lastGps.lat, state.lastGps.lon], {
+              radius: 6, color: "#1d4ed8", fillColor: "#3b82f6", fillOpacity: 0.9
+            }).addTo(gmapRouteGroup).bindTooltip("ตำแหน่งปัจจุบัน");
+            gmap.setView([state.lastGps.lat, state.lastGps.lon], 16);
+          }
+          return;
+        }
+
+        let maxPt = pts[0];
+        const latLngs = [];
+        for (let i = 1; i < pts.length; i++) {
+          const pPrev = pts[i - 1];
+          const pCurr = pts[i];
+          const mag = pCurr.az || 0;
+          if (mag > (maxPt.az || 0)) maxPt = pCurr;
+
+          const segColor = mag > 0.65 ? "#dc2626" : mag > 0.35 ? "#d97706" : "#059669";
+          window.L.polyline([[pPrev.lat, pPrev.lon], [pCurr.lat, pCurr.lon]], {
+            color: segColor,
+            weight: 5,
+            opacity: 0.92
+          }).addTo(gmapRouteGroup);
+          latLngs.push([pCurr.lat, pCurr.lon]);
+        }
+        latLngs.unshift([pts[0].lat, pts[0].lon]);
+
+        // Start Marker
+        window.L.circleMarker([pts[0].lat, pts[0].lon], {
+          radius: 6, color: "#ffffff", weight: 2, fillColor: "#1d4ed8", fillOpacity: 1
+        }).addTo(gmapRouteGroup).bindTooltip("START");
+
+        // End Marker
+        const lastP = pts[pts.length - 1];
+        window.L.circleMarker([lastP.lat, lastP.lon], {
+          radius: 6, color: "#ffffff", weight: 2, fillColor: "#000000", fillOpacity: 1
+        }).addTo(gmapRouteGroup).bindTooltip("END");
+
+        // Max Jolt Marker
+        window.L.circleMarker([maxPt.lat, maxPt.lon], {
+          radius: 7, color: "#ffffff", weight: 2, fillColor: "#b91c1c", fillOpacity: 1
+        }).addTo(gmapRouteGroup).bindTooltip("Max Jolt: " + (maxPt.az || 0).toFixed(2) + " m/s²");
+
+        try {
+          gmap.fitBounds(window.L.latLngBounds(latLngs), { padding: [20, 20], maxZoom: 18 });
+        } catch (e) {}
+      }
+
+      // Chart 4: Color-Coded GPS Route Map (Google Map interactive + Canvas snapshot for PDF)
+      function drawMapChart() {
+        const pts = getActiveMapPoints();
+        updateGoogleMapRoute(pts);
+
+        const canvas = document.getElementById("chart-map");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
 
         if (!pts || pts.length < 2) {
           ctx.fillStyle = "#4b5563";
