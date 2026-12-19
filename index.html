@@ -124,6 +124,62 @@
     .header h1 { margin: 0 0 4px 0; font-size: 20px; }
     .header p { margin: 0; font-size: 12.5px; color: #cbd5e1; }
 
+
+    /* Clean Traffic-Light Metric Cards */
+    .metric-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 8px;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+    .metric-box.st-green { background: #ecfdf5; border-color: #10b981; }
+    .metric-box.st-green .metric-val { color: #047857; }
+    .metric-box.st-amber { background: #fffbeb; border-color: #f59e0b; }
+    .metric-box.st-amber .metric-val { color: #b45309; }
+    .metric-box.st-red { background: #fef2f2; border-color: #ef4444; }
+    .metric-box.st-red .metric-val { color: #b91c1c; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .pill-green { background: #d1fae5; color: #065f46; }
+    .pill-amber { background: #fef3c7; color: #92400e; }
+    .pill-red { background: #fee2e2; color: #991b1b; }
+    .pill-neutral { background: #e2e8f0; color: #334155; }
+
+    .compact-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .compact-header h1 { margin: 0; font-size: 17px; }
+    .color-key {
+      display: flex;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .color-key span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .dot-g { width: 8px; height: 8px; border-radius: 50%; background: #10b981; display: inline-block; }
+    .dot-y { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block; }
+    .dot-r { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; display: inline-block; }
+
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -406,13 +462,18 @@
   <div class="container">
     <!-- Interactive Workspace -->
     <div id="live-workspace">
-      <div class="header">
-        <h1>RideLogZ (ISO 2631-1 Analyzer)</h1>
+      <div class="compact-header">
+        <h1>RideLogZ</h1>
+        <div class="color-key">
+          <span><i class="dot-g"></i> ดี</span>
+          <span><i class="dot-y"></i> ปานกลาง</span>
+          <span><i class="dot-r"></i> กระแทก</span>
+        </div>
       </div>
 
       <!-- Step 1: Hardware & Sensor Connection -->
       <div class="card no-print">
-        <h2>1. เชื่อมต่อเซ็นเซอร์ &amp; GPS (Hardware Connection)</h2>
+        <h2>1. Sensor &amp; GPS</h2>
         <div class="btn-grid">
           <button id="btn-sensor" type="button">📡 1. Sensor</button>
           <button id="btn-gps" type="button" class="btn-blue">📍 2. GPS</button>
@@ -423,30 +484,30 @@
 
       <!-- Step 2: Vehicle & Suspension Setup -->
       <div class="card">
-        <h2>2. ค่าปรับตั้งรถและช่วงล่าง (Vehicle &amp; Setup Parameters)</h2>
+        <h2>2. Setup</h2>
         <div class="form-grid">
           <div class="field">
-            <label>ชื่อรอบทดสอบ / เส้นทาง</label>
+            <label>เส้นทาง</label>
             <input type="text" id="cfg-route" value="" />
           </div>
           <div class="field">
-            <label>Front Tein (คลิก 0-16)</label>
+            <label>F Click</label>
             <input type="number" id="cfg-front-click" value="6" min="0" max="16" />
           </div>
           <div class="field">
-            <label>Rear Tein (คลิก 0-16)</label>
+            <label>R Click</label>
             <input type="number" id="cfg-rear-click" value="5" min="0" max="16" />
           </div>
           <div class="field">
-            <label>Tire pressure F/R (kPa)</label>
+            <label>Tire (kPa)</label>
             <input type="text" id="cfg-tire" value="240/240" />
           </div>
           <div class="field">
-            <label>สเปกสปริง / หมายเหตุ</label>
+            <label>Spring / Note</label>
             <input type="text" id="cfg-spring" value="OEM (265/60 R18)" />
           </div>
           <div class="field">
-            <label>โหมดจำลองรูปแบบถนน</label>
+            <label>Demo Road</label>
             <select id="cfg-demo-road">
               <option value="city">ถนนลาดยางในเมืองหาดใหญ่ (~84 คะแนน)</option>
               <option value="joint">รอยต่อคอนกรีต 1-2 ซม. เสียงตึก (~74 คะแนน)</option>
@@ -458,7 +519,7 @@
 
       <!-- Step 3: Recording & Live Telemetry -->
       <div class="card">
-        <h2>3. บันทึกข้อมูลการวิ่งแบบเรียลไทม์ (Live ISO 2631-1 Telemetry)</h2>
+        <h2>3. Live Telemetry</h2>
         <div class="btn-grid no-print">
           <button id="btn-start" type="button">▶️ Start</button>
           <button id="btn-stop" type="button" class="btn-red" disabled>⏹️ Stop &amp; Save</button>
@@ -466,58 +527,58 @@
 
         <div class="metrics-grid">
           <div class="metric-box">
-            <div class="metric-label">Ride Comfort Score</div>
+            <div class="metric-label">Score</div>
             <div class="metric-val" id="val-score">--</div>
-            <div class="metric-sub" id="val-rating">พร้อมบันทึก</div>
+            <div class="metric-sub" id="val-rating">Ready</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">a_v (Total RMS)</div>
+            <div class="metric-label">a_v (m/s²)</div>
             <div class="metric-val" id="val-av">0.000</div>
-            <div class="metric-sub">m/s² (ISO 2631-1)</div>
+            <div class="metric-sub" id="val-av-tag">&lt;0.315 | 0.315–0.63 | &gt;0.63</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">a_wz (Vertical Z)</div>
+            <div class="metric-label">a_wz (m/s²)</div>
             <div class="metric-val" id="val-awz">0.000</div>
-            <div class="metric-sub">m/s² (0.8–15 Hz)</div>
+            <div class="metric-sub">Vertical Z</div>
           </div>
           <div class="metric-box">
-            <div class="metric-label">VDV / Peak Z</div>
+            <div class="metric-label">VDV</div>
             <div class="metric-val" id="val-vdv">0.00</div>
-            <div class="metric-sub" id="val-peak">Peak: 0.00 m/s²</div>
+            <div class="metric-sub" id="val-peak">Peak: 0.00</div>
           </div>
         </div>
 
         <!-- Suspension Damping Regime Analyzer (Underdamped / Critically Damped / Overdamped) -->
         <div id="damping-panel" style="background:#f8fafc; border:1px solid #cbd5e1; border-left:5px solid #0f766e; border-radius:8px; padding:10px 12px; margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
-            <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🔧 วิเคราะห์สภาวะการหน่วงโช้ค (Suspension Damping Regime — Body Bounce 0.8–3.0 Hz):</span>
-            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">รอแรงกระตุ้น (|a_z| &gt; 3.0 m/s²)</span>
+            <span style="font-size:12.5px; font-weight:800; color:#0f172a;">🔧 Damping (0.8–3.0 Hz)</span>
+            <span id="val-damping-badge" style="font-size:12px; font-weight:800; padding:3px 10px; border-radius:999px; background:#e2e8f0; color:#0f172a;">Standby (&gt;3.0 m/s²)</span>
           </div>
           <div id="val-damping-metrics" style="font-size:12px; color:#1e293b; font-weight:600; margin-bottom:3px;">
-            Damping Ratio (ζ): -- | Q-Factor: -- | Decay Ratio (A₂/A₁): -- | Body fn: -- Hz
+            ζ: -- | Q: -- | A₂/A₁: -- | fn: -- Hz
           </div>
         </div>
 
         <!-- 4 Full-Detail Engineering Charts (Restored from v1 + GPS Map) -->
         <div class="canvas-row">
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📈 1. Filtered Acceleration Z m/s²</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">1. Accel Z (m/s²)</div>
             <canvas id="chart-z" width="440" height="210"></canvas>
           </div>
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📊 2. Spectrum Unweighted PSD (Peak-Hold 0.5–20 Hz, (m/s²)²/Hz)</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">2. PSD (0.5–20 Hz)</div>
             <canvas id="chart-fft" width="440" height="210"></canvas>
           </div>
         </div>
 
         <div class="canvas-row">
           <div>
-            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">📉 3. Multi-Run Score &amp; a_v</div>
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">3. Run Comparison</div>
             <canvas id="chart-compare" width="440" height="210"></canvas>
           </div>
           <div>
             <div class="gmap-toolbar">
-              <span style="font-size:12px; font-weight:700;">🗺️ 4. Google Map (GPS Route)</span>
+              <span style="font-size:12px; font-weight:700;">4. Google Map</span>
               <div style="display:flex; gap:4px;">
                 <button id="btn-map-type" type="button" class="gmap-mini-btn alt" title="สลับแผนที่ถนน / ดาวเทียม">🛰️ Roadmap</button>
                 <button id="btn-open-gmaps" type="button" class="gmap-mini-btn" title="เปิดพิกัดในแอป Google Maps">↗ Google Maps</button>
@@ -526,9 +587,9 @@
             <div id="gmap-container"></div>
             <canvas id="chart-map" width="440" height="210" style="display:none;"></canvas>
             <div class="legend-bar">
-              <span class="legend-item"><span class="dot-swatch" style="background:#059669;"></span>นุ่ม (&lt;0.35 m/s²)</span>
-              <span class="legend-item"><span class="dot-swatch" style="background:#d97706;"></span>ปานกลาง (0.35–0.65)</span>
-              <span class="legend-item"><span class="dot-swatch" style="background:#dc2626;"></span>กระแทก (&gt;0.65)</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#059669;"></span>ดี</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#d97706;"></span>ปานกลาง</span>
+              <span class="legend-item"><span class="dot-swatch" style="background:#dc2626;"></span>กระแทก</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#1d4ed8;"></span>Start</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#000000;"></span>End</span>
               <span class="legend-item"><span class="dot-swatch" style="background:#b91c1c;"></span>Max Jolt</span>
@@ -539,7 +600,7 @@
 
       <!-- Step 4: Comparison Table & PDF Export -->
       <div class="card">
-        <h2>4. ตารางสรุปค่าที่วัดได้เปรียบเทียบและส่งออก PDF (ISO 2631-1)</h2>
+        <h2>4. Results &amp; PDF</h2>
         <div class="btn-grid no-print">
           <button id="btn-export-pdf" type="button" class="btn-blue">📄 Full Report</button>
           <button id="btn-clear-logs" type="button" class="btn-dark">🗑️ Clear History</button>
@@ -560,7 +621,7 @@
             </thead>
             <tbody id="results-tbody">
               <tr>
-                <td colspan="8">ยังไม่มีข้อมูลที่บันทึก — กด "เริ่มบันทึก" หรือ "เปิดโหมดจำลอง" แล้วกด "หยุดและบันทึกผล"</td>
+                <td colspan="8">ยังไม่มีข้อมูล</td>
               </tr>
             </tbody>
           </table>
@@ -1302,18 +1363,32 @@
         drawZChart();
       }
 
+      function setBoxColor(elId, cls) {
+        const valEl = document.getElementById(elId);
+        if (!valEl) return;
+        const box = valEl.closest(".metric-box");
+        if (!box) return;
+        box.classList.remove("st-green", "st-amber", "st-red");
+        if (cls) box.classList.add(cls);
+      }
+
       function updateLiveMetrics() {
         if (!state.recStats || state.recStats.count === 0) return;
         const m = finalizeRecStats(state.recStats);
         const score = computeComfortScore(m.av, m.vdv, m.crestFactor);
-        const cfWarn = m.crestFactor > 9.0 ? " [CF=" + m.crestFactor.toFixed(1) + ">9!]" : "";
 
         document.getElementById("val-score").textContent = score;
-        document.getElementById("val-rating").textContent = getRatingLabel(m.av) + " • fs=" + m.effFs.toFixed(1) + "Hz" + cfWarn;
+        document.getElementById("val-rating").textContent = m.effFs.toFixed(0) + " Hz" + (m.crestFactor > 9.0 ? " • CF " + m.crestFactor.toFixed(1) : "");
         document.getElementById("val-av").textContent = m.av.toFixed(3);
         document.getElementById("val-awz").textContent = m.awz.toFixed(3);
         document.getElementById("val-vdv").textContent = m.vdv.toFixed(2);
-        document.getElementById("val-peak").textContent = "Peak: " + m.peakZ.toFixed(2) + " | MTVV: " + m.mtvv.toFixed(2) + " (CF " + m.crestFactor.toFixed(1) + ")";
+        document.getElementById("val-peak").textContent = "Peak " + m.peakZ.toFixed(2) + " | MTVV " + m.mtvv.toFixed(2);
+
+        // Traffic-light coloring
+        setBoxColor("val-score", score >= 80 ? "st-green" : score >= 65 ? "st-amber" : "st-red");
+        setBoxColor("val-av", m.av < 0.315 ? "st-green" : m.av <= 0.63 ? "st-amber" : "st-red");
+        setBoxColor("val-awz", m.awz < 0.25 ? "st-green" : m.awz <= 0.50 ? "st-amber" : "st-red");
+        setBoxColor("val-vdv", m.vdv < 2.2 ? "st-green" : m.vdv <= 3.5 ? "st-amber" : "st-red");
       }
 
       // 1. Connect Mobile Motion Sensor
@@ -1770,20 +1845,26 @@
         const tbody = document.getElementById("results-tbody");
         if (!tbody) return;
         if (state.logs.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="8">ยังไม่มีข้อมูลที่บันทึก — กด "เริ่มบันทึก" หรือ "เปิดโหมดจำลอง" แล้วกด "หยุดและบันทึกผล"</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8">ยังไม่มีข้อมูล</td></tr>';
           return;
         }
         tbody.innerHTML = state.logs.map(function (row) {
+          const avVal = Number(row.av) || 0;
+          const scClass = row.score >= 80 ? "pill-green" : row.score >= 65 ? "pill-amber" : "pill-red";
+          const avClass = avVal < 0.315 ? "pill-green" : avVal <= 0.63 ? "pill-amber" : "pill-red";
           const dampText = row.dampingSummary || "-";
-          const dampStyle = row.dampingColor ? ("color:" + row.dampingColor + "; font-weight:800;") : "font-weight:700;";
+          let dClass = "pill-neutral";
+          if (dampText.indexOf("CRITICALLY") !== -1) dClass = "pill-green";
+          else if (dampText.indexOf("UNDERDAMPED") !== -1) dClass = "pill-amber";
+          else if (dampText.indexOf("OVERDAMPED") !== -1) dClass = "pill-red";
           return "<tr>" +
             "<td><strong>#" + row.id + "</strong></td>" +
             "<td style='text-align:left;'><strong>" + row.route + "</strong><br><small>" + row.setup + "</small></td>" +
             "<td>" + row.distSpeed + "</td>" +
-            "<td><strong>" + row.score + "</strong></td>" +
-            "<td>" + Number(row.av).toFixed(3) + "</td>" +
+            "<td><span class='status-pill " + scClass + "'>" + row.score + "</span></td>" +
+            "<td><span class='status-pill " + avClass + "'>" + avVal.toFixed(3) + "</span></td>" +
             "<td>" + row.awz + " / " + row.vdv + "</td>" +
-            "<td><span style='" + dampStyle + "'>" + dampText + "</span></td>" +
+            "<td><span class='status-pill " + dClass + "'>" + dampText + "</span></td>" +
             "<td><strong>" + (row.domHz || "-") + "</strong> | " + row.peakInfo + "</td>" +
           "</tr>";
         }).join("");
