@@ -329,8 +329,12 @@
       border: 1px solid #9ca3af;
       padding: 7px 6px;
       text-align: center;
-      color: #000000 !important;
+      color: #000000;
     }
+    table.data-table .txt-green { color: #059669 !important; font-weight: 800; }
+    table.data-table .txt-amber { color: #d97706 !important; font-weight: 800; }
+    table.data-table .txt-red   { color: #dc2626 !important; font-weight: 800; }
+    table.data-table .txt-muted { color: #475569 !important; font-weight: 700; }
     table.data-table th {
       background: #e5e7eb;
       font-weight: 800;
@@ -1848,24 +1852,62 @@
           tbody.innerHTML = '<tr><td colspan="8">ยังไม่มีข้อมูล</td></tr>';
           return;
         }
+        function colorByThreshold(val, goodMax, warnMax) {
+          if (val < goodMax) return "txt-green";
+          if (val <= warnMax) return "txt-amber";
+          return "txt-red";
+        }
+
+        function formatPeakInfoColored(infoStr) {
+          if (!infoStr) return "-";
+          let out = infoStr;
+          // CF:xxx (>9! or normal)
+          out = out.replace(/CF:([0-9.]+)( \(>9!\))?/, function (m, num, warn) {
+            const v = parseFloat(num);
+            const cls = v < 6 ? "txt-green" : v <= 9 ? "txt-amber" : "txt-red";
+            return "<span class='" + cls + "'>CF:" + num + (warn || "") + "</span>";
+          });
+          // MTVV:xxx
+          out = out.replace(/MTVV:([0-9.]+)/, function (m, num) {
+            const v = parseFloat(num);
+            const cls = colorByThreshold(v, 0.8, 1.5);
+            return "<span class='" + cls + "'>MTVV:" + num + "</span>";
+          });
+          // Peak:xxx m/s²
+          out = out.replace(/Peak:([0-9.]+)( m\/s²)?/, function (m, num, unit) {
+            const v = parseFloat(num);
+            const cls = colorByThreshold(v, 3.0, 5.0);
+            return "<span class='" + cls + "'>Peak:" + num + (unit || "") + "</span>";
+          });
+          return out;
+        }
+
         tbody.innerHTML = state.logs.map(function (row) {
           const avVal = Number(row.av) || 0;
-          const scClass = row.score >= 80 ? "pill-green" : row.score >= 65 ? "pill-amber" : "pill-red";
-          const avClass = avVal < 0.315 ? "pill-green" : avVal <= 0.63 ? "pill-amber" : "pill-red";
+          const awzVal = Number(row.awz) || 0;
+          const vdvVal = Number(row.vdv) || 0;
+
+          // Green = Comfortable, Amber = Moderate, Red = Uncomfortable
+          const scClass = row.score >= 80 ? "txt-green" : row.score >= 65 ? "txt-amber" : "txt-red";
+          const avClass = colorByThreshold(avVal, 0.315, 0.63);
+          const awzClass = colorByThreshold(awzVal, 0.25, 0.50);
+          const vdvClass = colorByThreshold(vdvVal, 2.2, 3.5);
+
           const dampText = row.dampingSummary || "-";
-          let dClass = "pill-neutral";
-          if (dampText.indexOf("CRITICALLY") !== -1) dClass = "pill-green";
-          else if (dampText.indexOf("UNDERDAMPED") !== -1) dClass = "pill-amber";
-          else if (dampText.indexOf("OVERDAMPED") !== -1) dClass = "pill-red";
+          let dClass = "txt-muted";
+          if (dampText.indexOf("CRITICALLY") !== -1) dClass = "txt-green";
+          else if (dampText.indexOf("UNDERDAMPED") !== -1) dClass = "txt-amber";
+          else if (dampText.indexOf("OVERDAMPED") !== -1) dClass = "txt-red";
+
           return "<tr>" +
             "<td><strong>#" + row.id + "</strong></td>" +
             "<td style='text-align:left;'><strong>" + row.route + "</strong><br><small>" + row.setup + "</small></td>" +
             "<td>" + row.distSpeed + "</td>" +
-            "<td><span class='status-pill " + scClass + "'>" + row.score + "</span></td>" +
-            "<td><span class='status-pill " + avClass + "'>" + avVal.toFixed(3) + "</span></td>" +
-            "<td>" + row.awz + " / " + row.vdv + "</td>" +
-            "<td><span class='status-pill " + dClass + "'>" + dampText + "</span></td>" +
-            "<td><strong>" + (row.domHz || "-") + "</strong> | " + row.peakInfo + "</td>" +
+            "<td><span class='" + scClass + "'>" + row.score + "</span></td>" +
+            "<td><span class='" + avClass + "'>" + avVal.toFixed(3) + "</span></td>" +
+            "<td><span class='" + awzClass + "'>" + row.awz + "</span> / <span class='" + vdvClass + "'>" + row.vdv + "</span></td>" +
+            "<td><span class='" + dClass + "'>" + dampText + "</span></td>" +
+            "<td><strong>" + (row.domHz || "-") + "</strong> | " + formatPeakInfoColored(row.peakInfo) + "</td>" +
           "</tr>";
         }).join("");
       }
