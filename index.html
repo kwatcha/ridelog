@@ -668,23 +668,7 @@
       <div style="font-size:13px; font-weight:800; color:#000000; margin-top:10px; margin-bottom:4px;">
         ส่วนที่ 2: ตารางเปรียบเทียบค่าพารามิเตอร์ที่วัดได้แต่ละรอบ (ISO 2631-1 Summary Table)
       </div>
-      <div id="pdf-table-container"></div>
-
-      <div class="pdf-iso-ref">
-        <strong>เกณฑ์อ้างอิงมาตรฐาน ISO 2631-1:1997 Annex C.2.2 (Comfort Reactions to Vibration Environments, k_x = k_y = k_z = 1.0):</strong><br/>
-        • <strong>a_v &lt; 0.315 m/s²:</strong> Not uncomfortable<br/>
-        • <strong>0.315 – 0.63 m/s²:</strong> A little uncomfortable<br/>
-        • <strong>0.50 – 1.00 m/s²:</strong> Fairly uncomfortable<br/>
-        • <strong>0.80 – 1.60 m/s²:</strong> Uncomfortable<br/>
-        • <strong>1.25 – 2.50 m/s²:</strong> Very uncomfortable<br/>
-        • <strong>a_v &gt; 2.00 m/s²:</strong> Extremely uncomfortable<br/>
-        • <strong>แรงกระแทกฉับพลัน (ISO 2631-1 Clause 6.3):</strong> หากค่า Crest Factor (CF = Peak / a_wz) &gt; 9 มาตรฐานกำหนดให้ใช้ค่า <strong>MTVV</strong> (Maximum Transient Vibration Value, หน้าต่าง 1 วินาที) และ <strong>VDV</strong> ประกอบการประเมินหลักร่วมกับ a_v<br/>
-        • <strong>การหน่วงโช้คอัพ (Suspension Damping Regime — Triggered at |a_z| &gt; 3.0 m/s², Body Mode 0.8–3.0 Hz):</strong> คำนวณจากครึ่งกำลังแบนด์วิดท์ (Half-Power Bandwidth, Q = f_n / Δf₋₃dB, ζ = 1/(2Q)) ร่วมกับอัตราส่วนการยุบตัวของยอดคลื่นอิสระ (Logarithmic Decrement, δ = ln(A₁/A₂)):<br/>
-          &nbsp;&nbsp;1) <strong>Underdamped (ζ &lt; 0.65 | Q &gt; 0.77):</strong> โช้คหนืดน้อยเกินไป ตัวถังเด้งแถมหลายจังหวะ (Overshoot / Bouncy) ควรเพิ่มความหนืด (ปรับคลิก Tein ไปทางแข็งขึ้น)<br/>
-          &nbsp;&nbsp;2) <strong>Critically Damped / Optimal Comfort-Control (0.65 ≤ ζ ≤ 1.05):</strong> การหน่วงเหมาะสมที่สุด ตัวถังยุบแล้วคืนตัวนิ่งใน 1 จังหวะโดยไม่เด้งซ้ำและไม่กระด้าง<br/>
-          &nbsp;&nbsp;3) <strong>Overdamped (ζ &gt; 1.05 | Q &lt; 0.48):</strong> โช้คหนืดมากเกินไป (Packing Down / Harsh) สปริงคืนตัวช้า ส่งแรงสะเทือนเข้าห้องโดยสาร ควรคลายความหนืด (ปรับคลิก Tein ไปทางนุ่มลง)<br/>
-        • <strong>หมายเหตุการวิเคราะห์สเปกตรัม PSD (Unweighted):</strong> คำนวณจากสัญญาณความเร่งก่อนถ่วงน้ำหนักเพื่อไม่ให้บิดเบือนพลังงานจริง โดยช่วง 1.0–2.5 Hz แสดงการยุบ-ยืดของตัวถัง (Body Bounce) และช่วง 10–16 Hz แสดงการสั่นของชุดล้อใต้สปริง (Unsprung Wheel Hop)
-      </div>
+      <div id="pdf-table-container"></div>      
     </div>
   </div>
 
@@ -2480,7 +2464,7 @@
               heightLeft -= (pageHeight - margin * 2);
             }
 
-            pdf.save("RideLog_Z_Full_Report.pdf");
+            pdf.save("RideLog.pdf");
             return;
           } catch (err) {
             console.warn("jsPDF fallback to window.print():", err);
